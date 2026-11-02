@@ -1,6 +1,9 @@
 # kernel-512
 
-**Status:** Placeholder — code to be exported from the reference build.
+**Status:** Exported from the reference build, 2026-11-02 — the library
+source lives in `src/` beside this document. See `EXPORT-NOTE.md` for
+provenance, per-file hashes, and how the kernel integrity measurement
+behaves. This folder is the archive of record, not a workbench.
 
 ---
 

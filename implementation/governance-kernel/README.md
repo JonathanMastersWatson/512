@@ -1,6 +1,9 @@
 # governance-kernel
 
-**Status:** Placeholder — code to be exported from the reference build.
+**Status:** Partially exported, 2026-11-02 — the foundation contract
+tests and their test-support files were exported from the reference
+build (`tests/`, `src/`); the application code itself remains a
+placeholder. See `../kernel-512/EXPORT-NOTE.md` for provenance.
 
 ---
 
