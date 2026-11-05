@@ -8,7 +8,7 @@ It assumes you have read `README.md` (one kernel, two builds) and
 
 State labels in this page follow the repo's honesty rule: a claim is
 marked with the environment it was actually proven in. Kernel release
-1.3.0 (rebuilt) is filed in `kernel-512/` — see "Kernel pins" below
+1.3.1 is filed in `kernel-512/` — see "Kernel pins" below
 before you build against it.
 
 ---
@@ -100,7 +100,7 @@ piece of the framework is visible in one short flow:
 
 **State, honestly:** the service's description and export state live
 in `PLATFORMS.md` and `handshake/README.md`. Its source export lands
-with the kernel 1.3.0 import into the reference build, so the
+with the kernel 1.3.1 import into the reference build, so the
 archived copy is the fixed build; until then the deployed service
 still runs kernel 1.2.0 and shows its STOP state. The contract this
 example demonstrates does not depend on that state — but this page
@@ -145,13 +145,14 @@ Three rules keep the book honest:
 |---|---|---|
 | 512-kernel/1.2.0 | `b80d0c7b0e6c71bfefcfc50ad43979290c2d198c74abd0d652492416e1427cbb` | **Historical.** Its integrity measurement reads runtime function-source text and is environment-sensitive: the same bytes measure `a8b9ff17…` under a stock TS runner and `a1a8c007…` in a production bundle. Do not build new integrations on it, and never re-pin anything to a bundle-measured value. Its export note is preserved at `kernel-512/EXPORT-NOTE-1.2.0.md`. |
 | 512-kernel/1.3.0 | `b851d459c8f115a34f11db81914bd004058508b3917e3c72a85da8903822d370` | **Reported 2026-11-03, artifact not located.** A release with this checksum was reported with a proof report, but the archive was never found in the repo, the reference projects, or storage. **Do not accept this pin** — a pin is only worth anything with the artifact that measures to it. Superseded by the rebuilt 1.3.0 below. |
-| 512-kernel/1.3.0 (rebuilt 2026-11-05) | `862a91cebca4201cc67270c6144cba9c4a7cd797d2c5e02604daa2bae3f2d1fd` | **Release of record, filed in this repo** (`kernel-512/`, see its `EXPORT-NOTE.md`). Rebuilt from the verified 1.2.0 export: nine of eleven covered files byte-identical; the change is the measurement (source-file bytes: 11 files, 115,183 bytes) and the version string. Verified at filing: disk verifier, stock tsx runner, minified production bundle, browser-like sandbox — the same checksum in all of them — plus 63/63 foundation contract assertions and tamper rejection. Release archive `kernel-512-source-1.3.0.zip`, SHA-256 `6c338d936a9f4d6926c7c68e7592dcee6c51f48761e0920549807d3986a67fad`. |
+| 512-kernel/1.3.0 (rebuilt 2026-11-05) | `862a91cebca4201cc67270c6144cba9c4a7cd797d2c5e02604daa2bae3f2d1fd` | **Superseded by 1.3.1.** Rebuilt from the verified 1.2.0 export: nine of eleven covered files byte-identical; the change is the measurement (source-file bytes: 11 files, 115,183 bytes) and the version string. Verified at filing: disk verifier, stock tsx runner, minified production bundle, browser-like sandbox — the same checksum in all of them — plus 63/63 foundation contract assertions and tamper rejection. Release archive `kernel-512-source-1.3.0.zip`, SHA-256 `6c338d936a9f4d6926c7c68e7592dcee6c51f48761e0920549807d3986a67fad`. Its legacy support was half-built — old records' checksums accepted, their version strings rejected — which is why 1.3.1 exists; as a named pair under 1.3.1 its records remain validatable. Its export note is preserved at `kernel-512/EXPORT-NOTE-1.3.0.md`. |
+| 512-kernel/1.3.1 | `6a644a7cd3e279efe4c77627b5c2bf381c5e3ce11f1341a6f67292265d104834` | **Release of record, filed in this repo** (`kernel-512/`, see its `EXPORT-NOTE.md`). The legacy-pair fix: a bind record is accepted only when its (version, checksum) pair matches a named release exactly — 1.2.0, 1.3.0, or current — so records bound under earlier releases validate and grow again, while mismatched pairs and unknown versions still reject. Verified at filing: disk verifier (11 files, 116,557 bytes), foundation contract suite, strict typecheck, minified production bundle at the same checksum, tamper rejection, and a 7-check legacy-pair regression suite. Release archive `kernel-512-source-1.3.1.zip`, SHA-256 `ce42824abc62f723c85e20ae25440822ad82b8075821bd8120f6006f02fe1ae8`. |
 
 Every entry your platform adds to its own phone book should record
 where the pin came from and when — the provenance is part of the
 entry.
 
-### Release 1.3.0 — references and sources
+### Release 1.3.1 — references and sources
 
 Everything claimed about the release of record can be checked from
 these sources, in this repo and in the release archive:
@@ -160,18 +161,19 @@ these sources, in this repo and in the release archive:
   the manifest carrier is `src/source-manifest.ts`, which holds the
   per-file hashes and the kernel checksum).
 - **The export note** — `kernel-512/EXPORT-NOTE.md`: provenance,
-  what changed from 1.2.0 and why, the per-file SHA-256 table, and
+  what changed from 1.3.0 and why, the per-file SHA-256 table, and
   the verification record (environments checked, tamper tests).
-  The 1.2.0 note, with the original fault measurements, is preserved
-  at `kernel-512/EXPORT-NOTE-1.2.0.md`.
+  The 1.3.0 note is preserved at `kernel-512/EXPORT-NOTE-1.3.0.md`;
+  the 1.2.0 note, with the original fault measurements, at
+  `kernel-512/EXPORT-NOTE-1.2.0.md`.
 - **The hash table** — `kernel-512/integrity/SHA256SUMS`: the same
   per-file table in machine-checkable form.
 - **The verifier** — `kernel-512/scripts/source-integrity.mjs`:
   run `node scripts/source-integrity.mjs verify` inside the library
   folder to recompute every carried value from disk and compare it
   against the pin.
-- **The release archive** — `kernel-512-source-1.3.0.zip`,
-  SHA-256 `6c338d936a9f4d6926c7c68e7592dcee6c51f48761e0920549807d3986a67fad`
+- **The release archive** — `kernel-512-source-1.3.1.zip`,
+  SHA-256 `ce42824abc62f723c85e20ae25440822ad82b8075821bd8120f6006f02fe1ae8`
   (layout: `lib/kernel-512/`). Extract it anywhere and the verifier
   above reproduces the same checksum from the extracted bytes.
 - **The contract tests** — `governance-kernel/tests/`: the foundation

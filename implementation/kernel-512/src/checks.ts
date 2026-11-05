@@ -191,11 +191,39 @@ export const LEGACY_KERNEL_CHECKSUMS = [
   // 512-kernel/1.2.0 — function-source measurement, environment-sensitive.
   // Retained so records bound under 1.2.0 remain verifiable.
   "b80d0c7b0e6c71bfefcfc50ad43979290c2d198c74abd0d652492416e1427cbb",
+  // 512-kernel/1.3.0 — first source-byte measurement release.
+  // Retained so records bound under 1.3.0 remain verifiable.
+  "862a91cebca4201cc67270c6144cba9c4a7cd797d2c5e02604daa2bae3f2d1fd",
 ] as const;
 
 export const SUPPORTED_KERNEL_CHECKSUMS = [
   KERNEL_CHECKSUM,
   ...LEGACY_KERNEL_CHECKSUMS,
+] as const;
+
+/**
+ * The named releases whose records this kernel accepts as valid.
+ * A bind record is accepted only when its (kernel_version,
+ * kernel_checksum) pair matches one entry exactly: the checksum
+ * alone does not grandfather a record whose version string names a
+ * different release, and a known version string does not rescue a
+ * record carrying another release's checksum. Releases older than
+ * 1.2.0 have checksums in LEGACY_KERNEL_CHECKSUMS for integrity
+ * comparison, but no named pair here — their records were already
+ * version-rejected under 1.2.0 and remain so.
+ */
+export const SUPPORTED_KERNEL_RELEASES = [
+  {
+    kernel_version: "512-kernel/1.2.0",
+    kernel_checksum:
+      "b80d0c7b0e6c71bfefcfc50ad43979290c2d198c74abd0d652492416e1427cbb",
+  },
+  {
+    kernel_version: "512-kernel/1.3.0",
+    kernel_checksum:
+      "862a91cebca4201cc67270c6144cba9c4a7cd797d2c5e02604daa2bae3f2d1fd",
+  },
+  { kernel_version: KERNEL_VERSION, kernel_checksum: KERNEL_CHECKSUM },
 ] as const;
 
 export type KernelIntegrityFailure = "kernel_checksum";

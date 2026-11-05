@@ -45,6 +45,11 @@ text, which changes shape between environments, so a faithful copy
 can fail its own check in a production bundle. The diagnosis and the
 fix (measure source-file bytes instead) are recorded in
 `kernel-512/EXPORT-NOTE.md`; the fix ships as kernel release 1.3.0.
+A legacy-record defect found on 1.3.0's first import — records bound
+under 1.2.0 had their checksums accepted but their version strings
+rejected, blocking validation and growth — is corrected in release
+1.3.1, which accepts records by exact (version, checksum) release
+pair; see its export note.
 
 ---
 

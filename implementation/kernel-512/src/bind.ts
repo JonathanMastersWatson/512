@@ -6,7 +6,11 @@ import {
   WORKSHEET_VERSION,
 } from "./schema";
 import { computeWorksheetChecksum, WORKSHEET_CHECKSUM } from "./worksheet";
-import { KERNEL_CHECKSUM, SUPPORTED_KERNEL_CHECKSUMS } from "./checks";
+import {
+  KERNEL_CHECKSUM,
+  SUPPORTED_KERNEL_CHECKSUMS,
+  SUPPORTED_KERNEL_RELEASES,
+} from "./checks";
 import { verifyBindRecordHash } from "./record-hash";
 export { verifyBindRecordHash } from "./record-hash";
 import type {
@@ -474,7 +478,13 @@ export function validateBindRecordShape(
       "Bind record kernel checksum does not match the trusted kernel.",
     );
   }
-  if (record.kernel_version !== KERNEL_VERSION) {
+  if (
+    !SUPPORTED_KERNEL_RELEASES.some(
+      (release) =>
+        release.kernel_version === record.kernel_version &&
+        release.kernel_checksum === record.kernel_checksum,
+    )
+  ) {
     errors.push("Bind record kernel version is unsupported.");
   }
   if (record.worksheet_version !== WORKSHEET_VERSION) {
