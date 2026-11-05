@@ -91,8 +91,8 @@ disk, and consumers hold the pin externally and compare against it.
   blamed on the bench.
 - `scripts/source-integrity.mjs verify` — OK: 11 files, 116,557
   bytes, computed checksum equals the pin.
-- Foundation contract tests (`../governance-kernel/tests/`) — all
-  assertions pass (exit 0).
+- Foundation contract tests (`../governance-kernel/tests/`) — 64
+  assertions pass, properly invoked (see the correction below).
 - Typecheck — strict `tsc` over the library sources passes.
 - Runtime `verifyKernelIntegrity()` — ok in a stock tsx runner and
   in a minified esbuild production bundle executed in Node, same
@@ -110,6 +110,24 @@ disk, and consumers hold the pin externally and compare against it.
   rejects, naming the file.
 - Re-import — the release archive extracted to a fresh directory
   verifies OK at the same checksum.
+
+**Correction (2026-11-05, same day).** As first filed, this section
+claimed the foundation suite passed. That claim rested on a harness
+error: the suite file was loaded but its entry point was never
+invoked, so zero assertions ran. Properly invoked against this
+release, the suite failed at one assertion — "existing bind records
+using the previously pinned kernel checksum remain shape-valid" —
+which constructs a hybrid record (the current version string
+carrying a pre-1.2.0 checksum): a record no kernel ever produced,
+valid under the old semantics only because the version check
+compared against current. At the operator's direction, the
+assertion was amended to the genuine legacy scenario — a record
+carrying release 1.2.0's own version-and-checksum pair — with the
+hybrid added as an explicit reject case. The amended suite passes
+64 assertions against this release; against release 1.3.0 it fails
+at exactly the genuine-pair check, which is the defect this release
+fixes. The kernel code in this release is unchanged by the
+amendment; only the test and this note moved.
 
 One check is deliberately left as a consumer-side acceptance gate,
 stated plainly: the regression records above were compiled fresh and

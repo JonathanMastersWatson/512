@@ -318,12 +318,22 @@ export async function runFoundationContracts() {
   );
   const previousKernelRecord = validateBindRecordShape({
     ...record,
+    kernel_version: "512-kernel/1.2.0",
+    kernel_checksum:
+      "b80d0c7b0e6c71bfefcfc50ad43979290c2d198c74abd0d652492416e1427cbb",
+  });
+  check(
+    previousKernelRecord.ok,
+    "existing bind records bound under a previous kernel release (its own version and checksum pair) remain shape-valid",
+  );
+  const hybridKernelRecord = validateBindRecordShape({
+    ...record,
     kernel_checksum:
       "9b54f277fb14b109da14d33ec74ab6aa337d0c33535060266b6f3c9dc32bc036",
   });
   check(
-    previousKernelRecord.ok,
-    "existing bind records using the previously pinned kernel checksum remain shape-valid",
+    !hybridKernelRecord.ok,
+    "a record pairing the current kernel version with another release's checksum is not shape-valid",
   );
 
   const rawSensitiveRecord = {
