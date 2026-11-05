@@ -53,6 +53,11 @@ in, and how it consumes the kernel.
    library to fit — if the kernel seems to need changing for your use
    case, open that as a kernel question, not a local patch.
 
+**Already run a platform?** Read `INTEGRATING.md`: the integration
+framework (kernel, contract, example, your adapter, witness), the
+two integration shapes, the kernel pin registry, the seven-field
+return contract, and the worked example — 512-Handshake.
+
 ## What this is not
 
 - Not the specification. The normative specification is `512-core/`
