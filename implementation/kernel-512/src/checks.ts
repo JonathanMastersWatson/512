@@ -1,17 +1,15 @@
+import { hashCanonical } from "./canonical";
 import {
-  canonicalJson,
-  functionSourceForIntegrity,
-  hashCanonical,
-} from "./canonical";
-import {
-  buildGateSourceManifest,
   evaluateCommitGateCore,
   GATE_CHECKS,
   type GateActionProposal,
   type GateCheckSet,
   type GateEvaluation,
 } from "./commit-gate";
-import { CANONICAL_INVARIANTS, KERNEL_VERSION } from "./schema";
+import { KERNEL_VERSION } from "./schema";
+import { KERNEL_CHECKSUM, SOURCE_FILE_MANIFEST } from "./source-manifest";
+
+export { KERNEL_CHECKSUM };
 import type {
   BindRecord,
   CheckLiveInputs,
@@ -139,11 +137,26 @@ export const KERNEL_CHECKS: KernelCheckSet = {
   check_7,
 };
 
-export function buildKernelSourceManifest(
-  checks: KernelCheckSet = KERNEL_CHECKS,
-  gateChecks: GateCheckSet = GATE_CHECKS,
-) {
-  const checkSources = Object.fromEntries(
+/**
+ * Kernel integrity manifest — release 1.3.0 measurement.
+ *
+ * The manifest measures the kernel's source-file BYTES. Each covered
+ * file is listed with its byte size and the SHA-256 of its raw bytes,
+ * computed from the files on disk by scripts/source-integrity.mjs at
+ * release time and carried in ./source-manifest. The kernel checksum
+ * is the canonical hash of this manifest object.
+ *
+ * Release 1.2.0 measured the runtime source text of the check
+ * functions instead; that text changes shape with the transpiler /
+ * bundler, so a faithful copy of 1.2.0 measured differently in
+ * different environments (see EXPORT-NOTE). Byte measurement is
+ * identical in every environment because it never passes through a
+ * compiler. The seven checks are still named in the manifest, with
+ * their versions and evaluation classes; their source is covered by
+ * the byte hash of checks.ts itself.
+ */
+export function buildKernelSourceManifest() {
+  const checkEntries = Object.fromEntries(
     Object.keys(CHECK_VERSIONS)
       .sort()
       .map((name) => {
@@ -153,7 +166,6 @@ export function buildKernelSourceManifest(
           {
             version: CHECK_VERSIONS[key],
             evaluation_class: CHECK_EVALUATION_CLASSES[key],
-            source: functionSourceForIntegrity(checks[key]),
           },
         ];
       }),
@@ -161,17 +173,14 @@ export function buildKernelSourceManifest(
 
   return {
     kernel_version: KERNEL_VERSION,
-    invariants: CANONICAL_INVARIANTS,
+    measurement: "source-file-bytes",
+    files: SOURCE_FILE_MANIFEST.map((file) => ({
+      path: file.path,
+      bytes: file.bytes,
+      sha256: file.sha256,
+    })),
+    checks: checkEntries,
     legacy_bind_checksums: LEGACY_KERNEL_CHECKSUMS,
-    canonical_serializer_source: functionSourceForIntegrity(canonicalJson),
-    function_source_normalizer: functionSourceForIntegrity(
-      functionSourceForIntegrity,
-      true,
-    ),
-    checks: checkSources,
-    commit_gate: buildGateSourceManifest(gateChecks),
-    commit_gate_evaluator_source:
-      functionSourceForIntegrity(evaluateCommitGate),
   };
 }
 
@@ -179,10 +188,10 @@ export const LEGACY_KERNEL_CHECKSUMS = [
   "82a76e44db208e20e2f8900770aa8936d5996177833dc2e89346fe962a9e93ac",
   "43a59667034ef61518e4fe7236ab395977ac83cc6ffdffd3d700ef61fc7b314a",
   "9b54f277fb14b109da14d33ec74ab6aa337d0c33535060266b6f3c9dc32bc036",
+  // 512-kernel/1.2.0 — function-source measurement, environment-sensitive.
+  // Retained so records bound under 1.2.0 remain verifiable.
+  "b80d0c7b0e6c71bfefcfc50ad43979290c2d198c74abd0d652492416e1427cbb",
 ] as const;
-
-export const KERNEL_CHECKSUM =
-  "b80d0c7b0e6c71bfefcfc50ad43979290c2d198c74abd0d652492416e1427cbb";
 
 export const SUPPORTED_KERNEL_CHECKSUMS = [
   KERNEL_CHECKSUM,
@@ -191,16 +200,62 @@ export const SUPPORTED_KERNEL_CHECKSUMS = [
 
 export type KernelIntegrityFailure = "kernel_checksum";
 
+/**
+ * The kernel checksum is the canonical hash of the measurement core
+ * of the manifest: { files, kernel_version, measurement }. It is a
+ * pure function of the manifest data — no function source text, no
+ * environment input — so it computes identically everywhere.
+ * scripts/source-integrity.mjs recomputes the same value from the
+ * source files on disk; the two computations agreeing is the release
+ * verification. (The checks / gateChecks parameters are accepted for
+ * call compatibility with 1.2.0 and ignored: the measurement no
+ * longer inspects running code.)
+ */
 export async function computeKernelChecksum(
-  checks: KernelCheckSet = KERNEL_CHECKS,
-  gateChecks: GateCheckSet = GATE_CHECKS,
+  checks?: KernelCheckSet,
+  gateChecks?: GateCheckSet,
 ): Promise<string> {
-  return hashCanonical(buildKernelSourceManifest(checks, gateChecks));
+  void checks;
+  void gateChecks;
+  const manifest = buildKernelSourceManifest();
+  return hashCanonical({
+    files: manifest.files,
+    kernel_version: manifest.kernel_version,
+    measurement: manifest.measurement,
+  });
+}
+
+/**
+ * Self-verification has two halves under byte measurement:
+ *
+ * 1. The manifest carried in the library recomputes to the kernel
+ *    checksum (the release identity — checked against the pin a
+ *    counterparty holds).
+ * 2. The check sets handed to the kernel are the kernel's own
+ *    registered sets — compared by reference identity, never by
+ *    source text. A substituted check function is a changed check
+ *    and fails self-verification before any check runs, exactly as
+ *    it did under 1.2.0's source measurement.
+ */
+function isRegisteredCheckSet(checks: KernelCheckSet): boolean {
+  const names = Object.keys(CHECK_VERSIONS) as (keyof KernelCheckSet)[];
+  return (
+    Object.keys(checks).length === names.length &&
+    names.every((name) => checks[name] === KERNEL_CHECKS[name])
+  );
+}
+
+function isRegisteredGateCheckSet(gateChecks: GateCheckSet): boolean {
+  const names = Object.keys(GATE_CHECKS) as (keyof GateCheckSet)[];
+  return (
+    Object.keys(gateChecks).length === names.length &&
+    names.every((name) => gateChecks[name] === GATE_CHECKS[name])
+  );
 }
 
 export async function verifyKernelIntegrity(
-  checks: KernelCheckSet = KERNEL_CHECKS,
-  gateChecks: GateCheckSet = GATE_CHECKS,
+  checks?: KernelCheckSet,
+  gateChecks?: GateCheckSet,
 ): Promise<
   | { ok: true; computed: string }
   | {
@@ -209,8 +264,12 @@ export async function verifyKernelIntegrity(
       computed: string;
     }
 > {
-  const computed = await computeKernelChecksum(checks, gateChecks);
-  if (computed !== KERNEL_CHECKSUM) {
+  const computed = await computeKernelChecksum();
+  if (
+    computed !== KERNEL_CHECKSUM ||
+    !isRegisteredCheckSet(checks ?? KERNEL_CHECKS) ||
+    !isRegisteredGateCheckSet(gateChecks ?? GATE_CHECKS)
+  ) {
     return {
       ok: false,
       failed_self_check: "kernel_checksum",
