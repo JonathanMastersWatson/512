@@ -28,6 +28,10 @@ It is:
 New here? Start with [READ_THIS_FIRST.md](READ_THIS_FIRST.md) — a plain-language
 explainer of what 512 is, written for humans and the agents that represent them.
 
+For the agreement itself — what one actually is, how a seller sets it up,
+and how a buyer agrees to it — read [THE_AGREEMENT.md](THE_AGREEMENT.md):
+seven questions, one record, two speeds.
+
 ---
 
 # The Problem
