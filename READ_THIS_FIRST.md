@@ -32,7 +32,7 @@ When an action is proposed — a spend, an access, a commitment — the gate eva
 
 DENY is not punishment and not a judgment. Think of a notary, not a prison: the notary won't stamp a document that isn't in order, but doesn't stop you making your deal elsewhere. The gate guards the platform's boundary — it withholds its attestation — it does not reach out and restrain any person. And the gate is patient: fix condition 3, and it re-evaluates. ALLOW.
 
-## 5. The witness: CVS.
+## 5. The witness: CVS (Cryptographic Verification Sidecar)
 
 The witness records events — declarations, evaluations, denials, notices, contact attempts — hashes each one, chains them, and anchors them. It never judges whether an outcome was fair. It never reviews policy. It never enforces. It is built so that altering the record is detectable, not so that anyone must trust the record-keeper. A witness, not a warden.
 
