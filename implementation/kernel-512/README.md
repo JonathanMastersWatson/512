@@ -1,10 +1,11 @@
 # kernel-512
 
-**Status:** Release 512-kernel/1.3.1 filed 2026-11-05 — the library
+**Status:** Release 512-kernel/1.4.0 filed 2026-11-07 — the library
 source lives in `src/` beside this document. See `EXPORT-NOTE.md` for
 provenance, per-file hashes, and how the kernel integrity measurement
-behaves (the 1.3.0 and 1.2.0 notes are preserved as
-`EXPORT-NOTE-1.3.0.md` and `EXPORT-NOTE-1.2.0.md`).
+behaves (the 1.3.1, 1.3.0 and 1.2.0 notes are preserved as
+`EXPORT-NOTE-1.3.1.md`, `EXPORT-NOTE-1.3.0.md` and
+`EXPORT-NOTE-1.2.0.md`).
 This folder is the archive of record, not a workbench.
 
 ---

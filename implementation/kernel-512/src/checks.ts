@@ -194,6 +194,9 @@ export const LEGACY_KERNEL_CHECKSUMS = [
   // 512-kernel/1.3.0 — first source-byte measurement release.
   // Retained so records bound under 1.3.0 remain verifiable.
   "862a91cebca4201cc67270c6144cba9c4a7cd797d2c5e02604daa2bae3f2d1fd",
+  // 512-kernel/1.3.1 — (version, checksum) pair acceptance.
+  // Retained so records bound under 1.3.1 remain verifiable.
+  "6a644a7cd3e279efe4c77627b5c2bf381c5e3ce11f1341a6f67292265d104834",
 ] as const;
 
 export const SUPPORTED_KERNEL_CHECKSUMS = [
@@ -222,6 +225,11 @@ export const SUPPORTED_KERNEL_RELEASES = [
     kernel_version: "512-kernel/1.3.0",
     kernel_checksum:
       "862a91cebca4201cc67270c6144cba9c4a7cd797d2c5e02604daa2bae3f2d1fd",
+  },
+  {
+    kernel_version: "512-kernel/1.3.1",
+    kernel_checksum:
+      "6a644a7cd3e279efe4c77627b5c2bf381c5e3ce11f1341a6f67292265d104834",
   },
   { kernel_version: KERNEL_VERSION, kernel_checksum: KERNEL_CHECKSUM },
 ] as const;

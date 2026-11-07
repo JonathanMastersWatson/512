@@ -1,60 +1,84 @@
-# Export note — kernel-512 release 1.3.1
+# Export note — kernel-512 release 1.4.0
 
-**Filed:** 2026-11-05. This folder is the archive of record for the
-kernel library at release **512-kernel/1.3.1**. It is not a workbench:
+**Filed:** 2026-11-07. This folder is the archive of record for the
+kernel library at release **512-kernel/1.4.0**. It is not a workbench:
 nobody edits the kernel here. New exports land on milestones, each
-verified the same way. The 1.3.0 note is preserved as
-`EXPORT-NOTE-1.3.0.md`; the 1.2.0 note as `EXPORT-NOTE-1.2.0.md`.
+verified the same way. The 1.3.1 note is preserved as
+`EXPORT-NOTE-1.3.1.md`; the 1.3.0 note as `EXPORT-NOTE-1.3.0.md`; the
+1.2.0 note as `EXPORT-NOTE-1.2.0.md`.
 
-**Why this release exists.** Release 1.3.0 fixed the integrity
-measurement (source-file bytes instead of runtime function-source
-text), and its legacy support was half-built: the 1.2.0 checksum was
-grandfathered (`LEGACY_KERNEL_CHECKSUMS`, "retained so records bound
-under 1.2.0 remain verifiable"), but `validateBindRecordShape`
-required `record.kernel_version` to equal the current version
-exactly. The result, found on the 1.3.0 import into 512-Handshake
-(2026-11-05): every 1.2.0 record was rejected with "Bind record
-kernel version is unsupported" — its checksum accepted, its hash
-valid, validation and growth blocked. A census of the affected
-project found three such records, all synthetic test/scenario
-fixtures; no real user's record was stranded. The defect was in the
-release, not in the importing project, so the fix is here, at the
-source of record — not a local patch in any consumer (a patched
-`bind.ts` would fail this release's own disk verifier).
+**Why this release exists.** The platform layer's profile
+registration — the `vex-prime` profile, defined in the November 2,
+2026 resolution ("definitions by release, values by push") — was
+designed when the kernel's integrity measurement covered a narrower
+file set, and the registration was to be added inside each consuming
+app. Under the 1.3.x measurement (every covered source file's bytes),
+`src/profiles.ts` is a covered file: adding the registration inside a
+consumer would change covered bytes and move the pin. Found on the
+intake acknowledgment round in 512-Handshake (2026-11-06): the
+builder stopped rather than acknowledge additions that could not
+preserve the pin. The defect was in the resolution's premise, not in
+the project, so the registration ships where definitions by release
+now literally live — in a kernel release, at the source of record.
+The alternative (app-side registries outside the library) was
+considered and rejected: a record's `profile_checksum` must be the
+library's own pin over the registered definition, and every consumer
+must read from one registry, not copies that can drift.
 
-## What changed from 1.3.0
+## What changed from 1.3.1
 
-Three files. Everything else is byte-identical to the 1.3.0 filing.
+Three source files, plus the regenerated manifest carrier and hash
+table. Everything else is byte-identical to the 1.3.1 filing.
 
-- `src/schema.ts` — `KERNEL_VERSION` is now `512-kernel/1.3.1`.
-- `src/checks.ts` — the 1.3.0 checksum joins
-  `LEGACY_KERNEL_CHECKSUMS`, and a new `SUPPORTED_KERNEL_RELEASES`
-  table names the releases whose records this kernel accepts, as
-  exact (version, checksum) pairs: 1.2.0, 1.3.0, and the current
-  release. The pre-1.2.0 legacy checksums stay checksum-only, exactly
-  as they were under 1.2.0 — no pairs are invented for releases whose
-  version strings are not on record.
-- `src/bind.ts` — `validateBindRecordShape` accepts a record only
-  when its (kernel_version, kernel_checksum) matches one pair in
-  that table exactly, with the same rejection error otherwise. A
-  known version carrying another release's checksum rejects, as does
-  an unknown version carrying a legacy checksum.
+- `src/schema.ts` — `KERNEL_VERSION` is now `512-kernel/1.4.0`.
+  Nothing else in the file changes.
+- `src/profiles.ts` — **additions only.** A new field set,
+  `VEX_PRIME_FIELDS` — eight fields, all tier DEEP:
+  panel I: `vex.account_id` (text), `vex.channel_endpoint` (text),
+  `vex.channel_object_count` (`metric-with-as-of-date`),
+  `vex.object_manifest_hash` (text); panel II:
+  `vex.fetch_access_mode` (enum — "Registered accounts" /
+  "Named accounts" / "Open"); panel III:
+  `vex.channel_closure_behaviour` (text); panel V:
+  `vex.channel_change_feed` (text); panel VI:
+  `vex.platform_escalation` (text) — and one new
+  `KERNEL_PROFILE_SCHEMAS` entry, `{ id: "vex-prime",
+  version: "1.0" }`. No existing definition is edited, moved, or
+  deleted. `vex.hosted_terms_url` is deliberately NOT registered:
+  the pushing platform cannot fulfil it yet, and registering an
+  unfulfillable field is a false promise; it joins the version that
+  can fulfil it. Two mapping decisions, recorded: (a) the
+  resolution's "number, with as-of date" for the channel object
+  count is expressed in the library's existing field-type vocabulary
+  as `metric-with-as-of-date` — the spec's own description; no new
+  type was invented. (b) The profile version string is "1.0",
+  exactly as the governing resolution and spec state it.
+- `src/checks.ts` — the 1.3.1 (version, checksum) pair joins
+  `LEGACY_KERNEL_CHECKSUMS` and `SUPPORTED_KERNEL_RELEASES`.
+- `src/source-manifest.ts` and `integrity/SHA256SUMS` —
+  regenerated by the release tooling.
 
 The worksheet checksum is unchanged (`6219b02c…a171`). The seven
 canonical checks, the gate, bind compilation, and the obligation
 fold are untouched.
 
+Additions-only, proven: the profile checksums of `512-generic`,
+`512-buy-side`, and `512-vex-commercial` are byte-identical between
+1.3.1 and 1.4.0 (`64171930…`, `ae055b79…`, `62cf588b…` under both
+releases). The new profile's checksum under this release is
+`7b60dc6a0323db4127d7f6454cc8f9bdc8a38b52b7e30102b723dfc8bc86cf64`.
+
 ## The release
 
-- **Version:** `512-kernel/1.3.1`
+- **Version:** `512-kernel/1.4.0`
 - **Kernel checksum (pin):**
-  `6a644a7cd3e279efe4c77627b5c2bf381c5e3ce11f1341a6f67292265d104834`
-- **Manifest:** 11 covered files, 116,557 bytes
+  `694543c560f5e6f9c8f7589159060c16ba40e64b4fa6b0d59f436373f29b76f7`
+- **Manifest:** 11 covered files, 117,909 bytes
   (`integrity/SHA256SUMS` carries the same table).
-- **Release archive:** `kernel-512-source-1.3.1.zip`
+- **Release archive:** `kernel-512-source-1.4.0.zip`
   (layout `lib/kernel-512/`), SHA-256
-  `ce42824abc62f723c85e20ae25440822ad82b8075821bd8120f6006f02fe1ae8`.
-- **Superseded pins:** 1.3.0's `862a91ce…d1fd` is now a legacy pair
+  `bd1cc46daffd6a78f7e5bd06cef62bb6a63e9e9f6f7160a11a13d5b86a08bab6`.
+- **Superseded pins:** 1.3.1's `6a644a7c…4834` is now a legacy pair
   (records bound under it remain validatable). The 2026-11-03
   reported checksum `b851d459…82d370` remains what it was:
   reported-but-unlocated, no artifact held, never an accepted pin.
@@ -65,13 +89,13 @@ Per-file SHA-256 of the covered source (recomputed on placement;
 ```
 5fa9a54e20690be1137f7242541961b817a739931dc1ee6a6dc8e08c9966da8d  src/bind.ts
 853be749036aaad57965dce7bb9703c7c9d6c12efc318a8989e6787934c84af2  src/canonical.ts
-be55eaed76722338c9acb83e305efbcb1b5042f42890215b2e77dfc71853fac0  src/checks.ts
+478506ac49beacd2b6aa1e1bc1d6494c8023764c2cc253a87df47d959ef6c01a  src/checks.ts
 d02c28df2e3265cb828a2465db81737e5d2aa2a712cbc93c63abef7762d82e0f  src/commit-gate.ts
 e170297dbe6588ae05f2dcacbbc22c04a2523266b9db2754f8f9cd5c3f217b92  src/index.ts
 e713b1ce62f1f2d68201357da9b9c74b64e61617796d605f7044762aad7a7094  src/obligation-ledger.ts
-cc7718096a63e536f595f8c002329773121dc4c120e5d5dcad5e4249efc25ae8  src/profiles.ts
+8f4bcacb439b09cd98c8ce6924ac8aa6e4ff36b58ac0ed075861ad4bfd4f99a3  src/profiles.ts
 a68ac50ded463f80df80a5119ebe03ff68726e7604928e2648c2d1740d4069f1  src/record-hash.ts
-3b8a1284c741af50ea32b7c6a9963dad005f58094fed612c9d41449a5c82bfeb  src/schema.ts
+c8bff08b6bb975822e0087cf8a988a502aca5eddc115535e90b701c269990f8e  src/schema.ts
 52b5b11164ec35d925893b810f4d6c2badc7457c6725a3854f86ec8b30dd2b79  src/types.ts
 ba9515c0c920f20121e289183676777d5118eaa219b0ad9ed7e9cae382a9132a  src/worksheet.ts
 ```
@@ -82,58 +106,47 @@ file — a file cannot carry its own hash. Carrier tampering is caught
 two ways: the verifier script recomputes every carried value from
 disk, and consumers hold the pin externally and compare against it.
 
-## Verification (2026-11-05, on the built bytes)
+## Verification (2026-11-06, on the built bytes)
 
-- Baseline discipline: before any edit, the unmodified 1.3.0
-  staging reproduced its own pin under this build environment and
-  passed the foundation suite — the environment was proven against
-  the release of record first, so a later mismatch could not be
-  blamed on the bench.
-- `scripts/source-integrity.mjs verify` — OK: 11 files, 116,557
+- Baseline discipline: before any edit, the unmodified 1.3.1
+  staging reproduced its own pin under this build environment —
+  the environment was proven against the release of record first.
+- `scripts/source-integrity.mjs verify` — OK: 11 files, 117,909
   bytes, computed checksum equals the pin.
 - Foundation contract tests (`../governance-kernel/tests/`) — 64
-  assertions pass, properly invoked (see the correction below).
+  assertions pass, with the suite's entry point actually invoked
+  (the harness discipline corrected in the 1.3.1 note).
 - Typecheck — strict `tsc` over the library sources passes.
-- Runtime `verifyKernelIntegrity()` — ok in a stock tsx runner and
-  in a minified esbuild production bundle executed in Node, same
-  checksum in both. (The bundle is the environment class that
-  defeated 1.2.0.)
-- Legacy-pair regression suite (7 checks, all pass): a record
-  carrying the genuine 1.2.0 pair validates; a record carrying the
-  genuine 1.3.0 pair validates; mismatched pairs reject in both
-  directions (1.2.0 version + current checksum; current version +
-  1.2.0 checksum); an unknown version with a legacy checksum
-  rejects; growth — a new record compiled under 1.3.1 with
+- Runtime `verifyKernelIntegrity()` — ok in a minified esbuild
+  production bundle executed in Node, at the same checksum (kernel
+  and worksheet both ok). The bundle is the environment class that
+  defeated 1.2.0.
+- Legacy-pair regression suite (9 checks, all pass): records
+  carrying the genuine 1.2.0, 1.3.0, and 1.3.1 pairs each validate;
+  mismatched pairs reject in both directions, including across the
+  1.3.1↔1.4.0 boundary; an unknown version with a legacy checksum
+  rejects; growth — a new record compiled under 1.4.0 with
   `prior_record_hash` set from a 1.2.0 record — compiles and
   validates.
-- Tamper test — one byte appended to `src/bind.ts`: the verifier
-  rejects, naming the file.
-- Re-import — the release archive extracted to a fresh directory
-  verifies OK at the same checksum.
-
-**Correction (2026-11-05, same day).** As first filed, this section
-claimed the foundation suite passed. That claim rested on a harness
-error: the suite file was loaded but its entry point was never
-invoked, so zero assertions ran. Properly invoked against this
-release, the suite failed at one assertion — "existing bind records
-using the previously pinned kernel checksum remain shape-valid" —
-which constructs a hybrid record (the current version string
-carrying a pre-1.2.0 checksum): a record no kernel ever produced,
-valid under the old semantics only because the version check
-compared against current. At the operator's direction, the
-assertion was amended to the genuine legacy scenario — a record
-carrying release 1.2.0's own version-and-checksum pair — with the
-hybrid added as an explicit reject case. The amended suite passes
-64 assertions against this release; against release 1.3.0 it fails
-at exactly the genuine-pair check, which is the defect this release
-fixes. The kernel code in this release is unchanged by the
-amendment; only the test and this note moved.
+- vex-prime registration checks (5, all pass): the registration is
+  exact (eight fields, panels and types as above, no
+  `vex.hosted_terms_url`); the profile checksum computes and is
+  stable; a record bound under `vex-prime` with the resolution's
+  fixture values (account `acc_jonathan_m_watson`, endpoint
+  `https://vex.example/mcp/machine-speed-economics`, escalation
+  `support@vex.example`, object count 269) validates; a vex-prime
+  record carrying another profile's checksum rejects; strip
+  evidence — the same answers minus the `vex.*` fields, bound under
+  `512-generic`, validate as a plain core record.
+- Tamper test — one byte appended to `src/profiles.ts`: the
+  verifier rejects, naming the file.
+- Re-import — the release archive extracted to a fresh directory is
+  byte-identical to the built tree and verifies OK at the same
+  checksum.
 
 One check is deliberately left as a consumer-side acceptance gate,
-stated plainly: the regression records above were compiled fresh and
-re-labelled, with hashes recomputed as a real 1.2.0 record's hash was
-computed. The original 1.2.0 fixture captured by the 512-Handshake
-project (`legacy-fixture-1.2.0.json`, record hash `ec1800cd…5d`,
-file SHA-256 `06f53b22…2d4`) is re-run against this release as an
-acceptance step of that project's re-import, and its result belongs
-to that report.
+stated plainly: the Handshake project's own fixture records (the
+genuine 1.2.0 records, and the records it bound under 1.3.1 during
+its deployed acceptance) re-run against this release as an
+acceptance step of that project's 1.4.0 import, and their results
+belong to that report.

@@ -49,7 +49,9 @@ A legacy-record defect found on 1.3.0's first import — records bound
 under 1.2.0 had their checksums accepted but their version strings
 rejected, blocking validation and growth — is corrected in release
 1.3.1, which accepts records by exact (version, checksum) release
-pair; see its export note.
+pair; see its export note. (Release 1.4.0, filed 2026-11-07, adds the
+vex-prime profile registration; this build's own re-import is a
+separate step, reported where it lands.)
 
 ---
 
@@ -88,11 +90,13 @@ The same declaration through the smallest honest door:
   profile registration — platforms push *values* at launch, never
   definitions at runtime.
 
-**Export state:** source export pending. It will land with the
-kernel 1.3.0 import, so the archived copy is the fixed build rather
-than the stopped one. Until then, the deployed service still runs
-kernel 1.2.0 and shows its STOP state; this page does not pretend
-otherwise.
+**Export state:** source export pending — owed before the
+December 5 seal. The deployed service imported kernel 1.3.1 on
+2026-11-05, was published, and passed full deployed acceptance the
+same day (integrity at the 1.3.1 pin, walkthrough, terms round
+trip, bind-grow-bind, persistence). Kernel 1.4.0's import is the
+next step; until it lands, the deployed service runs 1.3.1, and
+this page does not pretend otherwise.
 
 ---
 

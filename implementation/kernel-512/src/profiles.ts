@@ -172,6 +172,58 @@ export const VEX_COMMERCIAL_PROFILE_FIELDS: readonly FieldDefinition[] = [
   },
 ] as const;
 
+export const VEX_PRIME_FIELDS: readonly FieldDefinition[] = [
+  {
+    id: "vex.account_id",
+    panel: "I",
+    type: "text",
+    tier: "DEEP",
+  },
+  {
+    id: "vex.channel_endpoint",
+    panel: "I",
+    type: "text",
+    tier: "DEEP",
+  },
+  {
+    id: "vex.channel_object_count",
+    panel: "I",
+    type: "metric-with-as-of-date",
+    tier: "DEEP",
+  },
+  {
+    id: "vex.object_manifest_hash",
+    panel: "I",
+    type: "text",
+    tier: "DEEP",
+  },
+  {
+    id: "vex.fetch_access_mode",
+    panel: "II",
+    type: "enum",
+    tier: "DEEP",
+    options: ["Registered accounts", "Named accounts", "Open"],
+  },
+  {
+    id: "vex.channel_closure_behaviour",
+    panel: "III",
+    type: "text",
+    tier: "DEEP",
+  },
+  {
+    id: "vex.channel_change_feed",
+    panel: "V",
+    type: "text",
+    tier: "DEEP",
+  },
+  {
+    id: "vex.platform_escalation",
+    panel: "VI",
+    type: "text",
+    tier: "DEEP",
+  },
+] as const;
+
 export const KERNEL_PROFILE_SCHEMAS: readonly KernelProfileSchema[] = [
   {
     id: "512-generic",
@@ -187,6 +239,11 @@ export const KERNEL_PROFILE_SCHEMAS: readonly KernelProfileSchema[] = [
     id: "512-vex-commercial",
     version: "1.4",
     additionalFields: VEX_COMMERCIAL_PROFILE_FIELDS,
+  },
+  {
+    id: "vex-prime",
+    version: "1.0",
+    additionalFields: VEX_PRIME_FIELDS,
   },
 ] as const;
 
