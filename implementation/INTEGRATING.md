@@ -5,6 +5,9 @@ platform — an exchange, a marketplace, an agent host, a publishing
 system — and wants 512 declarations and binding inside it.
 It assumes you have read `README.md` (one kernel, two builds) and
 `kernel-512/README.library.md` (what the kernel does and does not do).
+For the step-by-step walk of one complete agreement — what happens,
+in what order, and why — read `HOW-IT-WORKS.md` in this folder;
+this page is the contract it walks.
 
 State labels in this page follow the repo's honesty rule: a claim is
 marked with the environment it was actually proven in. Kernel release
@@ -279,6 +282,13 @@ section does not pretend otherwise.
 
 ### Keys — the two keypairs
 
+*Why this exists: the two sides have never met and share no login,
+no session and no trusted channel — so each proves who it is by
+signing, and each checks the other's signature against a public key
+it already holds. A signature can be checked by anyone and forged by
+no one; that is what lets two strangers' machines trust each other's
+messages without trusting the path the messages travelled.*
+
 | Key | Key id (`kid`) | Held by | Used for |
 |---|---|---|---|
 | Platform launch key | `vex-prime-launch-1` | The platform (private half server-side only) | Signing the launch envelope (§2), the delivery command (§5) and the status envelope (§6). |
@@ -306,6 +316,13 @@ Key material rules, both sides:
   proof above ran on workspace or ephemeral keys.
 
 ### 1. Service identity endpoint
+
+*Why this exists: a platform should not have to take a service's word
+for which key it answers for, typed into a form by hand. The service
+publishes its own name card — who it is, which key it signs returns
+with, and the fingerprint a person can confirm — so the platform
+fetches the facts from the service itself, and the person's job is
+reduced to one checkable act: does this fingerprint match?*
 
 How a platform discovers what a service is and which return key it
 answers for. Public, unauthenticated, read-only.
@@ -340,6 +357,15 @@ exactly that — never as a fetched key.
 
 ### 2. Launch envelope
 
+*Why this exists: the platform already holds the facts the service
+needs, so the person is never asked for them twice — but pushed
+values are only worth anything if the service can prove they came
+from the platform, unaltered, for this one session. So the launch
+carries a signed envelope: who sent it, which handoff it opens, and
+the one address the return may be delivered to. Nothing binds
+silently, and the return's destination cannot be rewritten in
+transit.*
+
 How the platform opens a declaration session at the service, with
 its values pushed in. The envelope is a **compact JWS** carried as
 the `launch_envelope` query parameter, alongside the existing launch
@@ -355,6 +381,14 @@ parameters.
   a platform launch never claims to be filed with the platform.
 
 ### 3. The signed return
+
+*Why this exists: at the moment of agreement, both sides must end up
+holding the same thing — not two copies that might differ. So the
+service writes the agreement documents once, hashes them, and signs
+the return; the hashes are the identity of what was agreed, and any
+later copy can be checked against them. And the return is held, not
+sent: delivery waits for the accountable person's own command (§5),
+so nothing files itself in the moment of binding.*
 
 When the person binds, the service generates the agreement documents
 **once** — the human-speed PDF and the machine-speed JSON — hashes
@@ -387,6 +421,14 @@ X-VEX-Signature: <base64url, no padding>
   hashes are **not** artefact hashes; do not confuse the two sets.
 
 ### 4. Artefact retrieval
+
+*Why this exists: the platform should never have to trust an address
+it was handed inside a message — a supplied address can point
+anywhere. So the return carries only opaque references, and the
+platform fetches the documents from its own configured address for
+the service, then checks every byte against the hashes in the signed
+return before it files anything. What gets filed is what was signed
+for, or nothing.*
 
 The payload carries opaque `artifact_id`s only — never URLs. The
 platform fetches the documents itself, from its own configured
@@ -426,6 +468,13 @@ publishes anything or takes a channel live.
 
 ### 5. The delivery command
 
+*Why this exists: some acts should happen only when a named person
+decides they happen. Filing the agreement is one of them — so the
+bind and the delivery are two separate acts, and the second needs a
+signed order from the platform, given when the person presses Send.
+The order is small and short-lived; the documents never travel with
+it. What the person pressed is what the service can prove it obeyed.*
+
 How the accountable person releases the held return: they press
 **Send final 512-Receipt** in the platform, and the platform — never
 the browser carrying documents — sends the service a signed command.
@@ -459,6 +508,14 @@ Body: { "command_envelope": "<compact JWS>" }
   · `500` unexpected.
 
 ### 6. The bind-status read
+
+*Why this exists: the platform's Send control must light up only
+when there is genuinely something to send — which means the platform
+needs a way to ask, and the answer has to be one it can trust: signed
+for, by the platform itself. Just as important, the answer must be
+truthful about the in-between states: a handoff that hasn't bound
+yet says exactly that, never a dressed-up error. Controls built on
+honest states don't lie to the person using them.*
 
 How the platform learns whether a handoff has bound, so its Send
 control lights only when there is something to send.
@@ -497,6 +554,11 @@ Origin: <platform origin>
   words.
 
 ### 7. What is not part of this contract
+
+*Why this exists: the fastest way to wire two systems together
+wrongly is to mistake a lookalike surface for the real one. This
+section names the lookalike, so nobody builds against it by
+accident.*
 
 The service also keeps a delivery-status read for its **own browser
 surface** (`GET /api/handshake/deliveries/{delivery_id}`, authorised
