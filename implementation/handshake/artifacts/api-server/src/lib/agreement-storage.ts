@@ -1,0 +1,36 @@
+import { Storage } from "@google-cloud/storage";
+import { randomUUID } from "node:crypto";
+import { digest, DeliveryError } from "./handoff-auth";
+
+// Replit sidecar authentication; no service-account credential enters code.
+const endpoint = "http://127.0.0.1:1106";
+const client = new Storage({
+  credentials: {
+    audience: "replit", subject_token_type: "access_token",
+    token_url: `${endpoint}/token`, type: "external_account",
+    credential_source: { url: `${endpoint}/credential`, format: { type: "json", subject_token_field_name: "access_token" } },
+    universe_domain: "googleapis.com",
+  }, projectId: "",
+});
+export type Artifact = { kind: "pdf" | "json"; artifact_id: string; sha256: string; bytes: number; content_type: string; objectPath: string };
+function file(path: string) {
+  const match = /^\/([^/]+)\/(.+)$/.exec(path);
+  if (!match) throw new DeliveryError(503, "Private artifact storage is not configured.");
+  return client.bucket(match[1]).file(match[2]);
+}
+export async function storeArtifact(kind: "pdf" | "json", bytes: Buffer): Promise<Artifact> {
+  const artifact_id = randomUUID();
+  const objectPath = `${process.env.PRIVATE_OBJECT_DIR ?? ""}/agreements/${artifact_id}`;
+  const content_type = kind === "pdf" ? "application/pdf" : "application/json";
+  await file(objectPath).save(bytes, {
+    resumable: false, preconditionOpts: { ifGenerationMatch: 0 },
+    metadata: { contentType: content_type, cacheControl: "private, no-store" },
+  });
+  return { kind, artifact_id, sha256: digest(bytes), bytes: bytes.length, content_type, objectPath };
+}
+export async function readArtifact(a: Artifact): Promise<Buffer> {
+  const [bytes] = await file(a.objectPath).download();
+  if (bytes.length !== a.bytes || digest(bytes) !== a.sha256)
+    throw new DeliveryError(409, "Stored artifact integrity failed.");
+  return bytes;
+}

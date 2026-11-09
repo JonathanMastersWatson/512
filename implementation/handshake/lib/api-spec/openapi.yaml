@@ -1,0 +1,250 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+paths:
+  /handshake/identity:
+    get:
+      operationId: getHandshakeIdentity
+      description: Public service identity. No authentication. No private key or PRIME trust configuration is exposed.
+      responses:
+        "200":
+          description: Public identity, including honest missing or invalid configuration states
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HandshakeIdentity" }
+  /handshake/handoffs/{handoff_id}/status:
+    parameters:
+      - { name: handoff_id, in: path, required: true, schema: { type: string } }
+      - { name: Origin, in: header, required: true, schema: { type: string, format: uri } }
+      - name: X-VEX-Status-Envelope
+        in: header
+        required: true
+        description: Compact JWS with typ VEX-HANDOFF-STATUS signed by PRIME's launch key; same claims and timing rules as delivery command. Not a delivery command.
+        schema: { type: string, minLength: 1, maxLength: 8192 }
+    get:
+      operationId: getHandshakeHandoffStatus
+      description: Read-only PRIME-authorized handoff status. No browser capability or side effects. Read tokens never authorize delivery and may be reused until expiry.
+      responses:
+        "200":
+          description: Current bind and document readiness
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HandshakeHandoffStatus" }
+        "400": { description: Malformed handoff path }
+        "401": { description: "Invalid or missing signed envelope, key, type, origin, time or handoff" }
+        "404": { description: Unknown handoff }
+        "503": { description: PRIME trust is not configured }
+  /handshake/handoffs/{handoff_id}/delivery-command:
+    parameters:
+      - { name: handoff_id, in: path, required: true, schema: { type: string } }
+      - { name: Origin, in: header, required: true, schema: { type: string, format: uri } }
+    post:
+      operationId: commandHandshakeDelivery
+      description: PRIME-signed compact JWS; VEX-DELIVERY-COMMAND, EdDSA, kid vex-prime-launch-1. Claims handoff_id, aud 512-handshake, iss configured PRIME origin, iat, exp within 120 seconds, jti UUID. Exactly one command per handoff.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HandshakeCommandInput" }
+      responses:
+        "202":
+          description: Signed command accepted; existing return queued, filing not yet confirmed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HandshakeStatus" }
+        "400": { description: Malformed request }
+        "401": { description: "Invalid signature, key identifier, origin, time or handoff" }
+        "404": { description: Unknown handoff }
+        "409": { description: "Not bound, replay, already filed, or documents not ready" }
+        "410": { description: Delivery window expired }
+        "503": { description: PRIME trust is not configured }
+  /handshake/launch:
+    post:
+      operationId: registerHandshakeLaunch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HandshakeLaunchInput" }
+      responses:
+        "200":
+          description: Verified launch reserved to this browser capability
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HandshakeStatus" }
+  /handshake/completions:
+    post:
+      operationId: completeHandshake
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HandshakeCompletionInput" }
+      responses:
+        "200":
+          description: Stored completion or explicit blocked generation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HandshakeStatus" }
+  /handshake/deliveries/{delivery_id}:
+    parameters:
+      - { name: delivery_id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getHandshakeDelivery
+      responses:
+        "200":
+          description: Capability-authorized status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HandshakeStatus" }
+  /handshake/deliveries/{delivery_id}/retry:
+    parameters:
+      - { name: delivery_id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: retryHandshakeDelivery
+      responses:
+        "200":
+          description: Retry queued, or terminal status retained
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HandshakeStatus" }
+  /handshake/deliveries/{delivery_id}/artifacts/{kind}:
+    parameters:
+      - { name: delivery_id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [pdf, json] } }
+    get:
+      operationId: downloadHandshakeAgreement
+      responses:
+        "200":
+          description: Original stored bytes, browser bearer capability required
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+  /handshake/handoffs/{handoff_id}/artifacts/{kind}:
+    parameters:
+      - { name: handoff_id, in: path, required: true, schema: { type: string } }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [pdf, json] } }
+      - { name: X-VEX-Handoff-Id, in: header, required: true, schema: { type: string } }
+      - { name: X-VEX-Delivery-Id, in: header, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: retrieveHandshakeArtifact
+      responses:
+        "200":
+          description: Exact bytes for own delivery, within 24 hours of bind
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+components:
+  schemas:
+    HandshakeIdentity:
+      type: object
+      additionalProperties: false
+      required: [service_display_name, base_url, base_url_state, return_key_id, key_state, public_key, public_key_format, fingerprint, fingerprint_format, kernel_version, kernel_pin]
+      properties:
+        service_display_name: { type: string }
+        base_url: { type: ["string", "null"], format: uri }
+        base_url_state: { type: string, enum: [configured, not_configured, invalid] }
+        return_key_id: { type: string, enum: [512-handshake-return-1] }
+        key_state: { type: string, enum: [provisioned, not_provisioned, invalid] }
+        public_key: { type: ["string", "null"] }
+        public_key_format: { type: string, enum: [ed25519-raw-32-base64url] }
+        fingerprint: { type: ["string", "null"] }
+        fingerprint_format: { type: string, enum: [sha256-raw-key-hex-first-16] }
+        kernel_version: { type: string }
+        kernel_pin: { type: string }
+    HandshakeHandoffStatus:
+      type: object
+      additionalProperties: false
+      required: [handoff_id, state, bound, bound_at, artifacts, message]
+      properties:
+        handoff_id: { type: string }
+        state:
+          type: string
+          enum: [launched, generating, blocked, awaiting_delivery_command, pending, failed, filed, local]
+        bound: { type: boolean }
+        bound_at: { type: ["string", "null"], format: date-time }
+        artifacts:
+          type: array
+          items: { $ref: "#/components/schemas/HandshakeArtifact" }
+        message: { type: string }
+    HandshakeCommandInput:
+      type: object
+      additionalProperties: false
+      required: [command_envelope]
+      properties:
+        command_envelope: { type: string, minLength: 1, maxLength: 8192 }
+    HandshakeLaunchInput:
+      type: object
+      required: [launch_envelope, access_token]
+      properties:
+        launch_envelope: { type: string, maxLength: 8192 }
+        access_token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+    HandshakeCompletionInput:
+      type: object
+      required: [access_token, snapshot]
+      properties:
+        access_token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+        launch_envelope: { type: string, maxLength: 8192 }
+        snapshot:
+          type: object
+          required: [record, history, terms]
+          properties:
+            record: { type: object, additionalProperties: true }
+            history: { type: array, maxItems: 100, items: { type: object, additionalProperties: true } }
+            terms:
+              type: object
+              required: [door, text]
+              properties:
+                door: { type: string, enum: [generated, existing] }
+                text: { type: string, maxLength: 200000 }
+    HandshakeStatus:
+      type: object
+      required: [delivery_id, state, message, artifacts]
+      properties:
+        delivery_id: { type: string, format: uuid }
+        handoff_id: { type: ["string", "null"] }
+        state: { type: string }
+        message: { type: string }
+        next_attempt: { type: ["string", "null"] }
+        artifacts:
+          type: array
+          items: { $ref: "#/components/schemas/HandshakeArtifact" }
+    HandshakeArtifact:
+      type: object
+      required: [kind, artifact_id, sha256, bytes, content_type]
+      properties:
+        kind: { type: string, enum: [pdf, json] }
+        artifact_id: { type: string, format: uuid }
+        sha256: { type: string }
+        bytes: { type: integer }
+        content_type: { type: string }
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
