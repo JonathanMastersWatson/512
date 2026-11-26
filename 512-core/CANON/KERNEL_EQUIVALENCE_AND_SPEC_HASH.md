@@ -74,7 +74,7 @@ All contracts must be explicit, readable, and equally enforceable by all parties
 **I5 — No Hidden or Unilateral Rules**
 No rules governing interaction may be hidden or unilaterally changed.
 
-**I6 — Continuity Behaviour / Transparent Denial / Human Default**
+**I6 — Fail Open / Reveal Governing Rules / Human Default**
 On failure, systems must fail open, reveal governing rules, and default to human choice.
 
 **I7 — Immutability and Binary Satisfaction**
@@ -101,9 +101,10 @@ Minimum requirements:
   guideline, or policy goal).
 - "Exit" must remain unconditional (not "reasonable efforts," not "where
   feasible," not "subject to policy").
-- "Fail open" must remain bounded to gate unavailability behaviour — the gate
-  produces no output; the continuity handler opens the commit path; the gap is
-  recorded. "Reveal governing rules" must remain a disclosure obligation on DENY
+- "Fail open" (gate fail-open) must remain bounded to gate behaviour when
+  evaluation cannot complete — a running gate returns an honest-null DENY naming
+  the check that could not complete; a gate that is not running issues nothing,
+  and nothing commits. "Reveal governing rules" must remain a disclosure obligation on DENY
   — not "fail safe," not "quiet degrade," not "fallback to authority." "Default
   to human choice" must remain an unconditional sovereignty guarantee — not
   "subject to policy," not "where feasible." All three are distinct obligations.

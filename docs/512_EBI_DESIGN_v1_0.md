@@ -3,6 +3,8 @@
 **Jonathan M. Watson | 512 / CVS Architecture**  
 **Version 1.0 | May 2026**
 
+> **Superseded.** This version is superseded by `512_EBI_DESIGN_v1_2.md`. For Invariant 6, the governing reference is `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md` (v3.0). The text below is retained unchanged as a historical record.
+
 ---
 
 ## Abstract

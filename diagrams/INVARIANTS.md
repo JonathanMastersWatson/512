@@ -66,11 +66,11 @@ placeholders only.
 
 ```mermaid
 flowchart TD
-    subgraph K6 ["K6 — Fail Open"]
-        A[Gate cannot evaluate] --> B[Fail-open handler engages]
-        B --> C[Commit path opens]
-        B --> D[Gap record emitted to witness]
-        C --> E[Execution continues]
+    subgraph K6 ["K6 — Fail Open (gate: transparent denial)"]
+        A[Gate cannot complete evaluation] --> B[Gate returns honest-null DENY]
+        B --> C[Commit path stays closed]
+        B --> D[DENY receipted to witness]
+        C --> E[Retry permitted]
     end
 
     subgraph K7 ["K7 — Immutable Specification"]
