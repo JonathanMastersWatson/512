@@ -54,7 +54,7 @@ export const GetHandshakeHandoffStatusResponse = zod.object({
   "bound": zod.boolean(),
   "bound_at": zod.coerce.date().nullable(),
   "artifacts": zod.array(zod.object({
-  "kind": zod.enum(['pdf', 'json']),
+  "kind": zod.enum(['pdf', 'json', 'vko']),
   "artifact_id": zod.string().uuid(),
   "sha256": zod.string(),
   "bytes": zod.number().int(),
@@ -90,7 +90,7 @@ export const CommandHandshakeDeliveryResponse = zod.object({
   "message": zod.string(),
   "next_attempt": zod.string().nullish(),
   "artifacts": zod.array(zod.object({
-  "kind": zod.enum(['pdf', 'json']),
+  "kind": zod.enum(['pdf', 'json', 'vko']),
   "artifact_id": zod.string().uuid(),
   "sha256": zod.string(),
   "bytes": zod.number().int(),
@@ -165,7 +165,7 @@ export const RegisterHandshakeLaunchResponse = zod.object({
   "message": zod.string(),
   "next_attempt": zod.string().nullish(),
   "artifacts": zod.array(zod.object({
-  "kind": zod.enum(['pdf', 'json']),
+  "kind": zod.enum(['pdf', 'json', 'vko']),
   "artifact_id": zod.string().uuid(),
   "sha256": zod.string(),
   "bytes": zod.number().int(),
@@ -205,7 +205,7 @@ export const CompleteHandshakeResponse = zod.object({
   "message": zod.string(),
   "next_attempt": zod.string().nullish(),
   "artifacts": zod.array(zod.object({
-  "kind": zod.enum(['pdf', 'json']),
+  "kind": zod.enum(['pdf', 'json', 'vko']),
   "artifact_id": zod.string().uuid(),
   "sha256": zod.string(),
   "bytes": zod.number().int(),
@@ -225,7 +225,7 @@ export const GetHandshakeDeliveryResponse = zod.object({
   "message": zod.string(),
   "next_attempt": zod.string().nullish(),
   "artifacts": zod.array(zod.object({
-  "kind": zod.enum(['pdf', 'json']),
+  "kind": zod.enum(['pdf', 'json', 'vko']),
   "artifact_id": zod.string().uuid(),
   "sha256": zod.string(),
   "bytes": zod.number().int(),
@@ -245,7 +245,7 @@ export const RetryHandshakeDeliveryResponse = zod.object({
   "message": zod.string(),
   "next_attempt": zod.string().nullish(),
   "artifacts": zod.array(zod.object({
-  "kind": zod.enum(['pdf', 'json']),
+  "kind": zod.enum(['pdf', 'json', 'vko']),
   "artifact_id": zod.string().uuid(),
   "sha256": zod.string(),
   "bytes": zod.number().int(),
@@ -256,7 +256,7 @@ export const RetryHandshakeDeliveryResponse = zod.object({
 
 export const DownloadHandshakeAgreementParams = zod.object({
   "delivery_id": zod.coerce.string().uuid(),
-  "kind": zod.enum(['pdf', 'json'])
+  "kind": zod.enum(['pdf', 'json', 'vko'])
 })
 
 export const DownloadHandshakeAgreementResponse = zod.unknown()
@@ -264,7 +264,7 @@ export const DownloadHandshakeAgreementResponse = zod.unknown()
 
 export const RetrieveHandshakeArtifactParams = zod.object({
   "handoff_id": zod.coerce.string(),
-  "kind": zod.enum(['pdf', 'json'])
+  "kind": zod.enum(['pdf', 'json', 'vko'])
 })
 
 export const RetrieveHandshakeArtifactHeader = zod.object({

@@ -6,9 +6,10 @@ import { digest, DeliveryError, uuid, handoffIdentifier, type Launch } from "../
 import { verifyLaunchWithIdentity as verifyLaunch, verifyDeliveryCommandWithIdentity as verifyDeliveryCommand,
   verifyHandoffStatusWithIdentity as verifyHandoffStatus } from "../lib/prime-identity";
 import { validateSnapshot, type Snapshot } from "../lib/agreement-documents";
-import { generateOfRecordDocuments } from "../lib/agreement-template-registry";
+import { generateBindArtifacts } from "../lib/agreement-vko";
+import { fileSupplementaryVko, type Supplement } from "../lib/vko-supplement";
 import { readArtifact, storeArtifact, readGeneratedTerms, type StoredTerms, type Artifact } from "../lib/agreement-storage";
-import { returnBody, deliver, BACKOFF } from "../lib/return-delivery";
+import { returnBody, deliver, BACKOFF, completeArtifactSet } from "../lib/return-delivery";
 import { logger } from "../lib/logger";
 import { serviceIdentity } from "../lib/service-identity";
 import { renderIdentityPage } from "../lib/identity-page";
@@ -20,6 +21,7 @@ type Metadata = {
   launch?: Launch; launchEnvelope?: string; artifacts?: Artifact[]; body?: string; boundAt?: string;
   message?: string; attempts?: number; signatureVerified?: boolean;
   deliveryCommand?: { jti: string; accepted_at: string };
+  snapshot?: Snapshot; supplements?: Supplement[];
 };
 type Row = {
   id: string; handoff_id: string | null; launch_jti: string | null;
@@ -62,7 +64,7 @@ function withinWindow(row: Row) {
 }
 function status(row: Row) {
   // Older uncommanded outbox entries must also hold, without rewriting any record.
-  const held = row.handoff_id && row.metadata.artifacts?.length === 2
+  const held = row.handoff_id && completeArtifactSet(row.metadata.artifacts)
     && !row.metadata.deliveryCommand && row.state !== "filed";
   return {
     delivery_id: row.id, handoff_id: row.handoff_id, state: held ? "awaiting_delivery_command" : row.state,
@@ -143,7 +145,7 @@ router.post("/handshake/completions", async (req, res): Promise<void> => {
     row = inserted.rows[0] ?? (await pool.query<Row>("SELECT * FROM handshake_deliveries WHERE record_hash=$1", [snapshot.record.record_hash])).rows[0];
     if (!row || row.access_hash !== hash || row.handoff_id) throw new DeliveryError(409, "Completion conflict.");
   }
-  if (row.metadata.artifacts?.length === 2) { res.json(status(row)); return; }
+  if (completeArtifactSet(row.metadata.artifacts)) { res.json(status(row)); return; }
   // One generator per row. A lost worker lease can be recovered without touching a stored artifact pair.
   const claimed = await pool.query<Row>(`
     UPDATE handshake_deliveries SET record_hash=$2,state='generating',lease_until=now()+interval '3 minutes',
@@ -152,10 +154,12 @@ router.post("/handshake/completions", async (req, res): Promise<void> => {
     [row.id, snapshot.record.record_hash, JSON.stringify({ boundAt: snapshot.record.bound_at })]);
   if (!claimed.rowCount) { res.json(status(await rowBy(row.id))); return; }
   try {
-    const documents = await generateOfRecordDocuments(snapshot);
+    // Three renderings of the one record, generated once and held together: PDF, JSON, VKO.
+    const documents = await generateBindArtifacts(snapshot);
     const artifacts = [
       await storeArtifact("pdf", documents.pdf),
       await storeArtifact("json", documents.json),
+      await storeArtifact("vko", documents.vko),
     ];
     const metadata: Metadata = {
       ...row.metadata, artifacts, boundAt: snapshot.record.bound_at, attempts: 0,
@@ -195,7 +199,7 @@ router.post("/handshake/handoffs/:handoff_id/delivery-command", async (req, res)
     const found = (await pool.query<Row>("SELECT * FROM handshake_deliveries WHERE handoff_id=$1", [handoffId])).rows[0];
     if (!found) throw new DeliveryError(404, "Command handoff not found.");
     withinWindow(found);
-    if (!found.metadata.launch || found.metadata.artifacts?.length !== 2 || !found.metadata.body)
+    if (!found.metadata.launch || !completeArtifactSet(found.metadata.artifacts) || !found.metadata.body)
       throw new DeliveryError(409, "Command requires a verified bound handoff with stored documents.");
     // Atomic one-shot transition: concurrent commands cannot both authorize sends.
     // No launch-expiry check here: a fresh signed command may arrive after launch expiry.
@@ -222,7 +226,7 @@ router.post("/handshake/deliveries/:id/retry", async (req, res): Promise<void> =
   const row = await rowBy(String(req.params.id)); auth(req, row); withinWindow(row);
   if (row.handoff_id && row.state !== "filed" && !row.metadata.deliveryCommand)
     throw new DeliveryError(409, "Awaiting PRIME's signed delivery command; browser retry cannot authorize delivery.");
-  if (row.state !== "filed" && row.handoff_id && row.metadata.artifacts?.length === 2) {
+  if (row.state !== "filed" && row.handoff_id && completeArtifactSet(row.metadata.artifacts)) {
     await pool.query(`UPDATE handshake_deliveries SET state='pending',next_attempt=now(),metadata=$2
       WHERE id=$1 AND state<>'filed' AND metadata ? 'deliveryCommand' AND (lease_until IS NULL OR lease_until<now())`,
       [row.id, { ...row.metadata, attempts: 0, message: "Manual retry queued." }]);
@@ -243,11 +247,21 @@ router.get("/handshake/handoffs/:handoff_id/artifacts/:kind", async (req, res): 
   const row = await rowBy(deliveryId);
   if (row.handoff_id !== handoffId || !row.metadata.launch || !row.metadata.body)
     throw new DeliveryError(404, "Artifact does not belong to this delivery.");
+  const original = row.metadata.artifacts?.find(a => a.kind === req.params.kind);
+  if (!original && req.params.kind === "vko" && row.state === "filed") {
+    // SUPPLEMENTARY DELIVERY (operator ruling): a filed handoff whose original delivery carried only
+    // PDF + JSON receives its VKO as a distinct, lawful supplement against the existing filing.
+    // The 24-hour window governs the ORIGINAL delivery only and is deliberately not applied here.
+    const supplement = await fileSupplementaryVko(row);
+    res.set({ "Content-Type": supplement.content_type, "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff", "X-512-Delivery": "supplementary",
+      "X-512-Supplements-Delivery-Id": row.id }).send(await readArtifact(supplement));
+    return;
+  }
   withinWindow(row);
-  const artifact = row.metadata.artifacts?.find(a => a.kind === req.params.kind);
-  if (!artifact) throw new DeliveryError(404, "Artifact kind not found.");
-  res.set({ "Content-Type": artifact.content_type, "Cache-Control": "private, no-store",
-    "X-Content-Type-Options": "nosniff" }).send(await readArtifact(artifact));
+  if (!original) throw new DeliveryError(404, "Artifact kind not found.");
+  res.set({ "Content-Type": original.content_type, "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff" }).send(await readArtifact(original));
 });
 
 export async function pumpDeliveries() {

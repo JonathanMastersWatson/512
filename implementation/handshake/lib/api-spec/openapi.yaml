@@ -172,7 +172,7 @@ paths:
   /handshake/deliveries/{delivery_id}/artifacts/{kind}:
     parameters:
       - { name: delivery_id, in: path, required: true, schema: { type: string, format: uuid } }
-      - { name: kind, in: path, required: true, schema: { type: string, enum: [pdf, json] } }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [pdf, json, vko] } }
     get:
       operationId: downloadHandshakeAgreement
       responses:
@@ -184,7 +184,7 @@ paths:
   /handshake/handoffs/{handoff_id}/artifacts/{kind}:
     parameters:
       - { name: handoff_id, in: path, required: true, schema: { type: string } }
-      - { name: kind, in: path, required: true, schema: { type: string, enum: [pdf, json] } }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [pdf, json, vko] } }
       - { name: X-VEX-Handoff-Id, in: header, required: true, schema: { type: string } }
       - { name: X-VEX-Delivery-Id, in: header, required: true, schema: { type: string, format: uuid } }
     get:
@@ -313,7 +313,7 @@ components:
       type: object
       required: [kind, artifact_id, sha256, bytes, content_type]
       properties:
-        kind: { type: string, enum: [pdf, json] }
+        kind: { type: string, enum: [pdf, json, vko] }
         artifact_id: { type: string, format: uuid }
         sha256: { type: string }
         bytes: { type: integer }

@@ -470,7 +470,7 @@ test("HTTP completion, launch replay, outbox, callback retrieval, reload and con
       assert.equal(complete.code, 200);
       assert.equal(complete.body.handoff_id, serverHandoff);
       assert.equal(complete.body.state, "awaiting_delivery_command");
-      assert.equal(complete.body.artifacts.length, 2);
+      assert.equal(complete.body.artifacts.length, 3); // PDF, JSON and VKO generated together at bind
       const row = (await pool.query("SELECT metadata,next_attempt FROM handshake_deliveries WHERE handoff_id=$1", [serverHandoff])).rows[0];
       assert.equal(row.metadata.deliveryCommand, undefined);
       assert.equal(row.next_attempt, null);
@@ -554,7 +554,7 @@ test("HTTP completion, launch replay, outbox, callback retrieval, reload and con
     const completion = await api("completions", input);
     assert.equal(completion.code, 200);
     assert.equal(completion.body.state, "awaiting_delivery_command", completion.body.message);
-    assert.equal(completion.body.artifacts.length, 2);
+    assert.equal(completion.body.artifacts.length, 3); // PDF, JSON and VKO generated together at bind
     const heldBeforeRead = (await pool.query("SELECT * FROM handshake_deliveries WHERE id=$1", [id])).rows[0];
     const boundRead = await readStatus();
     assert.equal(boundRead.code, 200);
@@ -643,7 +643,7 @@ test("HTTP completion, launch replay, outbox, callback retrieval, reload and con
     const standalone = await api("completions", { access_token: access, snapshot: changed });
     assert.equal(standalone.code, 200);
     assert.equal(standalone.body.state, "local");
-    assert.equal(standalone.body.artifacts.length, 2);
+    assert.equal(standalone.body.artifacts.length, 3); // PDF, JSON and VKO generated together at bind
     const localMetadata = (await pool.query("SELECT metadata FROM handshake_deliveries WHERE id=$1",
       [standalone.body.delivery_id])).rows[0].metadata;
     assert.equal(localMetadata.body, undefined, "Standalone has no return to command.");
