@@ -12,5 +12,7 @@ export interface HandshakeCompletionInput {
   access_token: string;
   /** @maxLength 8192 */
   launch_envelope?: string;
+  /** @pattern ^[A-Za-z0-9_-]{1,160}$ */
+  handoff_id?: string;
   snapshot: HandshakeCompletionInputSnapshot;
 }

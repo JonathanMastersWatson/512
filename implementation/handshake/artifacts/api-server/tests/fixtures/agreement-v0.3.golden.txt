@@ -1,0 +1,206 @@
+[title]
+512 AGREEMENT
+
+[artifact]
+The Machine Speed Papers — Series
+
+[versions]
+Template version 0.3 — Kernel version 512-kernel/1.3.2
+
+[status]
+Unwitnessed declaration. Not a countersigned agreement.
+
+[identity]
+Channel: The Machine Speed Papers — Series · Account: Jon Watson · Declaration fingerprint: 842d0cfebccd7a7fe180d10715291976598386d9406c113a3f7889fb53fd8929
+
+[parties_heading]
+THE PARTIES
+
+[parties]
+This agreement is made by Jon Watson (Individual, Ontario, Canada) for The Machine Speed Papers — Series. Counterparties: Individual.
+
+[1 ACCOUNTABILITY]
+1 ACCOUNTABILITY
+
+[artifact_name]
+Artifact name: The Machine Speed Papers — Series
+
+[accountable_party]
+Accountable party: Jon Watson
+
+[authority_basis]
+Authority to act: Owned
+
+[identity_verification]
+Identity verification: self_asserted
+
+[entity.legal_type]
+Legal type: Individual
+
+[entity.jurisdiction]
+Jurisdiction: Ontario, Canada
+
+[entity.registration_number]
+Registration number: Not stated.
+
+[identity.lei]
+LEI: Not stated.
+
+[identity.duns]
+D-U-N-S number: Not stated.
+
+[entity.registered_address]
+Registered address: 12 Cedar Avenue, Toronto, Ontario, M4E 1k2, Canada
+
+[entity.accountable_human]
+Accountable person and title: Jon Watson
+
+[entity.business_license]
+Business license: Not stated.
+
+[rights.chain_of_title_hash]
+Chain-of-title document hash: Not stated.
+
+[content.editorial_policy_hash]
+Editorial policy hash: Not stated.
+
+[content.corrections_log]
+Corrections log: Not stated.
+
+[rights.ip_disputes]
+Rights disputes: None declared
+
+[2 PARTICIPATION]
+2 PARTICIPATION
+
+[access]
+Who may participate: Open to all
+
+[access.identity_requirement]
+Identity requirement: Declared identity
+
+[access.geographic_restrictions]
+Geographic restrictions: Not stated.
+
+[access.approval_sla]
+Approval time: Not stated.
+
+[access.sanctions_screening]
+Sanctions screening: Not applicable
+
+[3 EXIT]
+3 EXIT
+
+[exit_notice]
+Exit wording: Email the human; effective on receipt; past receipts stay valid.
+
+[counterparty_exit_path]
+Counterparty exit path: leave, turn off the connection. Leaving is voluntary whenever you want.
+
+[exit.notice_period_days]
+Exit notice period: Not stated.
+
+[attestation.prior_records]
+Past receipts remain verifiable. Withdrawal is forward-only and never rewrites history.
+
+[4 TERMS]
+4 TERMS
+
+[terms.counterparty_class]
+Counterparties: Individual
+
+[terms.equality]
+Equality across parties: Identical for all parties
+
+[terms_location]
+The terms: version v1.0, held at https://512-handshake.replit.app/api/handshake/terms/cbea15f1-76fa-44a7-98b7-eb0a417c17e6.
+
+[5 CHANGE NOTICE]
+5 CHANGE NOTICE
+
+[change.notice_method]
+How changes are announced: New terms version posted at the terms address before it takes effect
+
+[change.material_definition]
+Material change: Nothing counts as a big change
+
+[change.notice_period_days]
+Change notice period: Not stated.
+
+[change.changelog_url]
+Change log address: Not stated.
+
+[attestation.versioning]
+A rule change requires a new explicit version and notice through the stated method.
+
+[6 HUMAN ESCALATION]
+6 HUMAN ESCALATION
+
+[escalation_contact]
+Human escalation contact: jonmwatson@gmail.com
+
+[support.response_sla]
+Response time: Not stated.
+
+[support.coverage_hours]
+Coverage hours: 9am to 5pm Toronto, Ontario, Canada. Eastern Standard Time
+
+[support.secondary_contact]
+Secondary contact: jonmwatson@verified-exchange.com
+
+[support.status_page_url]
+Status page address: Not stated.
+
+[attestation.failure_behavior]
+On failure, reveal governing rules, name the failed check and human contact, and do not serve or charge.
+
+[binding_heading]
+7 BINDING
+
+[consent_text]
+I, Jon Watson, take part willingly and bind these answers — and the declined details — as one agreement.
+
+[consented_by]
+Consented by: acc_jonathan_m_watson
+
+[consented_at]
+Consented at: 2026-11-15T20:50:53.077Z
+
+[closing]
+What is not stated here is not promised.
+
+[terms_heading]
+TERMS — EXACT TEXT
+
+[terms_exact]
+MY TERMS — The Machine Speed Papers — Series
+Version v1.0 — written from my own answers, 2026-11-15
+
+Who is accountable: Jon Watson. Authority basis: Owned.
+What I offer: The Machine Speed Papers — Series.
+Who may take part: Open to all.
+How a party leaves: Email the human; effective on receipt; past receipts stay valid.
+How changes are announced: New terms version posted at the terms address before it takes effect. Nothing changes silently.
+Which human answers: Jon Watson, jonmwatson@gmail.com
+What is not stated here is not promised.
+
+[receipt_heading]
+RETURN RECEIPT
+
+[receipt.declaration_hash]
+Declaration hash: 842d0cfebccd7a7fe180d10715291976598386d9406c113a3f7889fb53fd8929
+
+[receipt.terms_hash]
+Terms hash: b2467b1f27369e4383e41858a279eddf420878cb23eb62f4ce8206b3c602ea1c
+
+[receipt.bound_at]
+Bound at: 2026-11-15T20:50:54.954Z
+
+[receipt.worksheet_ref]
+Worksheet reference: 64e9fd950c1645e968872c7f0b55a8421aa66c3daaea48793439616b8166ee02
+
+[receipt.kernel_checksum]
+Kernel checksum: 188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7
+
+[receipt.pinned_kernel_version]
+Pinned kernel version: 512-kernel/1.3.2

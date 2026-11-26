@@ -28,6 +28,7 @@ const labels: Record<string, string> = {
   "terms.equality": "Equality across parties",
   "change.notice_method": "How are changes announced?",
   escalation_contact: "Human contact email",
+  "entity.human_contact": "Accountable party contact email",
   "entity.legal_type": "Legal entity type",
   "entity.jurisdiction": "Jurisdiction of incorporation / residence",
   "entity.registration_number": "Registration number",
@@ -70,7 +71,7 @@ export type Field = {
   id: string; label: string; panel: Panel; core: boolean;
   cap: number; rows: number; definition: FieldDefinition;
 };
-export const FIELDS: Field[] = CORE_FIELDS.filter(f => f.id !== MIRRORED_CONTACT).map(definition => ({
+export const FIELDS: Field[] = CORE_FIELDS.map(definition => ({
   id: definition.id, label: labels[definition.id] ?? definition.id, panel: definition.panel,
   core: CORE_IDS.includes(definition.id), definition,
   cap: definition.id === "artifact_name" ? 140 : definition.id === "accountable_party" ? 80
@@ -89,5 +90,5 @@ export function fieldsForPanel(panel: Panel, added: string[]): Field[] {
   return FIELDS.filter(f => f.panel === panel && (f.core || added.includes(f.id)));
 }
 export function addableForPanel(panel: Panel): Field[] {
-  return FIELDS.filter(f => f.panel === panel && !f.core);
+  return FIELDS.filter(f => f.panel === panel && !f.core && f.id !== MIRRORED_CONTACT);
 }

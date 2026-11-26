@@ -1,0 +1,61 @@
+ACKNOWLEDGE FIRST: reply with a one-paragraph restatement of this
+commission in your own words - what is being locked in, what is
+parked, what does not change - and wait for the operator's GO
+before editing anything.
+
+COMMISSION - LOCK IN THE VEX PRIME CONNECTION (pre-launch
+hard-code, the platform builder's decision, 2026-11-11).
+
+CONTEXT. VEX PRIME is, for now, the only platform adopting this
+512-Handshake as its governance layer. Until the platforms go
+live, its connection is registered in this service as CONSTANTS,
+not configuration and not fetching.
+
+THE CONSTANTS (public material only - an origin and a public key):
+- Platform origin: https://vex-prime.replit.app
+- Platform launch public key: JtNkzBaNtTsg8YzPgyU34G0sFkHhpR514cIfsHwH-gE
+- Launch key id: vex-prime-launch-1
+- Launch key fingerprint, for read-back checks: fae408320252f9fd
+
+BUILD RULES.
+1. The constants live in ONE named module in the codebase, with
+   a comment stating, in plain words: this is the pre-launch
+   hard-coded registration of the adopting platform; the general
+   configuration path returns when a second platform adopts this
+   service. One module, one place - the future unlock is a
+   one-module change.
+2. Verification behaves exactly as it did under configuration:
+   the launch envelope's origin and signature are checked against
+   these constants, with the same refusal behaviour and the same
+   error answers as the configured path.
+3. NO SILENT DUAL AUTHORITY. If VEX_PRIME_LAUNCH_PUBLIC_KEY or
+   VEX_PRIME_RETURN_ORIGIN is set in configuration and disagrees
+   with the constants, verification is REFUSED and the refusal
+   names the disagreement. Agreement is fine; silence is not.
+4. PARK, DO NOT DELETE, the VEX_PRIME_URL fetch-and-check code
+   from the two-field redesign. It is bypassed while the
+   constants stand. Report its state in one sentence.
+5. UNCHANGED AND STILL REQUIRED: the return key makes itself on
+   first start (arm or the brief's self-provision behaviour, as
+   currently built); HANDSHAKE_PUBLIC_BASE_URL is still set in
+   configuration - this service's own address is its own fact,
+   not the counterparty's; the identity endpoint; the kernel pin
+   (512-kernel/1.3.1, 6a644a7c...4834); the six-value receipt
+   shape; the whole wire contract.
+6. Your currently open questions to the operator are answered by
+   this commission: the published origin is the constant above;
+   no key value is to be typed anywhere by anyone, at any point,
+   in any pass.
+
+ACCEPTANCE - report all of it:
+- The module's name/path where the constants live.
+- A sign/verify self-test: an envelope signed by the platform
+  launch key verifies; a wrong-key envelope is refused; a
+  wrong-origin envelope is refused.
+- The identity endpoint's answer in the workspace (its own state:
+  base_url and key_state exactly as they stand).
+- The one sentence on the parked fetch-and-check.
+- Full suite counts (Backend 70 / Foundation 64 / Service 42 /
+  Demo-export 72 / Frontend 9 are the lines to hold), typecheck,
+  builds.
+Nothing published; publishing is the operator's act.

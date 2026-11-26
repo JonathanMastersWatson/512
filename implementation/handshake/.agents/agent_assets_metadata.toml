@@ -1,0 +1,352 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "h0KOOUhkJQMyXIZeabZOh"
+uri = "file://generated-artifacts/acceptance/acceptance-report.html"
+type = "html"
+title = "512 Handshake — acceptance evidence"
+description = "Self-contained report with live desktop/mobile captures, byte/hash evidence, test results, exact file reconciliation, NOT-DONE list, and explicitly unmet browser walkthroughs."
+logical_id = "58920d0b-4e49-450b-b325-2878ed7e58bf"
+content_hash = "sha256:8054a61ff95a6bf8e770a488d346f464a0bc0fc2ad7166089caddc6f664eefc7"
+size = 290468
+mtime_ms = 1793654986738
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/58920d0b-4e49-450b-b325-2878ed7e58bf/668cd3de-c234-41ba-b2b2-94ac6ea497bc"
+storage_version_token = "1793654995440921"
+content_type = "text/html"
+
+[[outputs]]
+id = "8ydy4lmGPyp7geYAMCkuP"
+uri = "file://generated-artifacts/512-handshake-evidence.zip"
+type = "unspecified"
+title = "512 Handshake — evidence bundle"
+description = "Screenshots, exact fixture terms and canonical payload bytes, records, test output, file reconciliation, and acceptance/NOT-DONE notes. Model evidence is distinguished from unmet browser walkthroughs."
+logical_id = "8616a2c9-770e-4902-8745-c31718a7e9f9"
+content_hash = "sha256:6781cb064da96c46bb8ebae0007981275f9e8f2362d4de7ba8eaac11d8f5a876"
+size = 319632
+mtime_ms = 1793654986782
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/8616a2c9-770e-4902-8745-c31718a7e9f9/089616a9-05fa-4bd6-b3e4-38d1c047b3de"
+storage_version_token = "1793654996042568"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "G6FBfsW7pkwfDM1X3Ii7M"
+uri = "file://generated-artifacts/kernel-1.3.0/upgrade-report.html"
+type = "html"
+title = "Kernel 1.3.0 upgrade — evidence report"
+description = "Release fingerprints, byte verification, preview screenshot, tests/typecheck/build results, exact file reconciliation, and the confirmed legacy-record compatibility failure."
+logical_id = "337c976b-035a-4242-a451-6e35d479eace"
+content_hash = "sha256:823bfdd55de6da657d5d72cfec3eb2b6a83ce5a96d72928d21abe1622eb5263f"
+size = 142073
+mtime_ms = 1793887895292
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/337c976b-035a-4242-a451-6e35d479eace/0bd8ac1a-6c33-4040-83ff-f3d7c2a70359"
+storage_version_token = "1793887915661402"
+content_type = "text/html"
+
+[[outputs]]
+id = "EitgF6rk9aJXnWO-rSYSw"
+uri = "file://generated-artifacts/512-handshake-kernel-1.3.0-evidence.zip"
+type = "unspecified"
+title = "Kernel 1.3.0 — evidence bundle"
+description = "Logs, compiled-bundle integrity result, preview capture, synthetic legacy fixture and compatibility observations, acceptance notes, NOT-DONE list, and file inventory. No publication performed."
+logical_id = "7d16c829-60d7-4c1f-a24c-5a5c81af6457"
+content_hash = "sha256:3daea6f669ca2faa731f9c01ef54eae22409617afc940a6a7fffe55a87587c4a"
+size = 172236
+mtime_ms = 1793887895315
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/7d16c829-60d7-4c1f-a24c-5a5c81af6457/f22dc20f-7212-4298-921a-6174c28b361f"
+storage_version_token = "1793887916232082"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "u10xVI0sIRWty9hh6Y4aL"
+uri = "file://generated-artifacts/kernel-1.3.0/legacy-fixture-1.2.0.json"
+type = "unspecified"
+title = "Unedited 1.2.0 bound record — regression fixture"
+description = "Complete original captured BoundDeclaration, including its kernel record and exact canonical payload. Synthetic upgrade-probe fixture; byte-identical to the original pre-upgrade capture. File SHA-256: 06f53b22f291bef593879f7182309e662666613ddfbc0fb2aded2081e932b2d4."
+logical_id = "d6d7e342-9a3e-467d-9ac5-557d8ffd99c0"
+content_hash = "sha256:06f53b22f291bef593879f7182309e662666613ddfbc0fb2aded2081e932b2d4"
+size = 16061
+mtime_ms = 1793887895277
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/d6d7e342-9a3e-467d-9ac5-557d8ffd99c0/91f87541-3d16-42f2-9f8e-896cf7dcde5e"
+storage_version_token = "1793888201636261"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "sFBNWcn-UQCoyDbq2C_lB"
+uri = "file://generated-artifacts/512-handshake-deployed-acceptance.zip"
+type = "unspecified"
+title = "Published acceptance evidence — PASS"
+description = "Production-only acceptance summary, downloaded terms and SHA-256 evidence, review/sweep captures, original synthetic bound-state envelopes, record hashes, and reload-persistence evidence. Browser screenshots are referenced by observation IDs in the summary; image files are not included."
+logical_id = "37024c1e-b2f7-4a72-bd65-b2898d295ba0"
+content_hash = "sha256:8dfeb272ccbba2c5ad856cd5a17e157eebc55c5d910bfe7e2fec885fe194b2f4"
+size = 21645
+mtime_ms = 1793892014391
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/37024c1e-b2f7-4a72-bd65-b2898d295ba0/6fd717d4-9566-4b2b-bc59-8981d645f3b7"
+storage_version_token = "1793892021169729"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "P3f03rr4w_FAU7m8pAV-f"
+uri = "file://generated-artifacts/512-demo-presets-acceptance.zip"
+type = "unspecified"
+title = "Five demo presets — acceptance evidence and downloads"
+description = "All ten actual browser downloads, per-preset outcomes and filenames, Schema PRIME validation results, and saved-history preservation evidence. Presets 1–3 bound; 4–5 unbound. Preview only; not published."
+logical_id = "05638ca1-f695-4da7-97d3-c4d15955e397"
+content_hash = "sha256:ca721bd65a06c272f27534ed36001a0bafc3137249afc42e4977d905928dd456"
+size = 86588
+mtime_ms = 1793905718365
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/05638ca1-f695-4da7-97d3-c4d15955e397/557d0dd3-686d-496c-b4bb-dcdb337a0d39"
+storage_version_token = "1793905725326241"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "b94XbS2RQH4hsL-5xKCSE"
+uri = "file://generated-artifacts/return-delivery/completion-report.md"
+type = "text"
+title = "Full completion report — automatic return and agreement documents"
+description = "Recorded workspace acceptance evidence: implementation, test counts, sabotage results, artifact hashes and byte identity, exact file reconciliation, provisioning gaps and NOT RUN items. Nothing published."
+logical_id = "f9e85e0d-7348-4c04-8930-935ba5a6e64c"
+content_hash = "sha256:ef93bc2a70473e6ce0d6b0afd470957e50521565a0a88f7dacc0628927302c81"
+size = 15238
+mtime_ms = 1794175452026
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/f9e85e0d-7348-4c04-8930-935ba5a6e64c/e3509a81-f07a-4f58-a333-3559e4f0a998"
+storage_version_token = "1794176386803640"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "QalvoZocm9RvxZE00_S9v"
+uri = "file://generated-artifacts/return-delivery/delivery-command-completion-report.md"
+type = "text"
+title = "Delivery-command amendment — full completion report"
+description = "Hold-at-bind and signed command gate; test counts, sabotage results, artifact hashes, exact changed files and all NOT RUN items. Workspace only; nothing published."
+logical_id = "aeb12c25-cd89-4003-8df4-b3c12c2960d6"
+content_hash = "sha256:4b82a6eaadaa12a777ff3c97810650af536ad179281d7d84c5712bc11fe0471e"
+size = 11505
+mtime_ms = 1794189845411
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/aeb12c25-cd89-4003-8df4-b3c12c2960d6/c0985bf4-cc02-4297-a9c7-54ce1e469396"
+storage_version_token = "1794189851662218"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "KqDJPRO0v5fRQz_bk17qm"
+uri = "file://generated-artifacts/return-delivery/bind-status-completion-report.md"
+type = "text"
+title = "Bind-status read — completion report and exact PRIME contract"
+description = "Header transport, JWS type/claims, response and readiness semantics, truthful 409 before bind, 50 backend tests, full prior suites and all NOT RUN items. Workspace only; nothing published."
+logical_id = "b39968d6-b283-45f4-b931-7fd35f305c0b"
+content_hash = "sha256:b78cdbf9425fd452fa496b6800e27e77d87812439edc03c67fe79cb29db03540"
+size = 11822
+mtime_ms = 1794191258345
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/b39968d6-b283-45f4-b931-7fd35f305c0b/6761c243-5024-4309-825b-4e58199bab34"
+storage_version_token = "1794191264454821"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "BNexpAj6Fu5cbIOnpgGFD"
+uri = "file://generated-artifacts/return-delivery/service-identity-completion-report.md"
+type = "text"
+title = "Service identity + configured trust — completion report"
+description = "Actual identity response, 58 passing backend tests, full regression counts, trust-rotation evidence, and named production provisioning steps."
+logical_id = "7b6849a2-337e-4f04-9107-2e779758073d"
+content_hash = "sha256:6cfe209c5035073f207748d7dc83a35d15189f9e04bce60eb7241c36d4821adf"
+size = 11227
+mtime_ms = 1794234471090
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/7b6849a2-337e-4f04-9107-2e779758073d/e385916f-c23d-46ad-aa4d-7f90d98bccd3"
+storage_version_token = "1794234484295215"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "kA19stg3II4sjZOAQLGzN"
+uri = "file://generated-artifacts/return-delivery/provision-once-completion-report.md"
+type = "text"
+title = "Provision-once — completion evidence and contract audit"
+description = "Workspace restart/signature proof, public identity, 70 passing backend tests, filed-contract differences, exact file reconciliation and NOT RUN items."
+logical_id = "7f92a4ce-f568-4b11-b224-cde4aa401eb5"
+content_hash = "sha256:9f80361d8d86091ca9b02d54b4e9fd4d1ce1a45875a93e8d0a78f23ab7ad87b8"
+size = 18791
+mtime_ms = 1794243421675
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/7f92a4ce-f568-4b11-b224-cde4aa401eb5/9cc27d1b-a406-467f-bb20-5fa195e55a37"
+storage_version_token = "1794243462040990"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "bU5NqlSLR6wtZolTN4FO0"
+uri = "file://docs/handshake-service-wire-contract.md"
+type = "text"
+title = "Local filed wire contract — 3819e4e3"
+description = "Byte-verified local copy of the Keys section and sections 1–7; used by the new contract test without a repository fetch."
+logical_id = "e93c152b-b3a0-44c0-9769-0ecec0172454"
+content_hash = "sha256:3140cdab7757af81864645ac6c83be607b3cc3dac8250a91fb03747bf8eac77c"
+size = 14521
+mtime_ms = 1794242821634
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/e93c152b-b3a0-44c0-9769-0ecec0172454/9cca1664-750e-4a03-92a2-f92a5a2ce1fc"
+storage_version_token = "1794243462623475"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "VQu7lDeDAggXLX4MBjdna"
+uri = "file://generated-artifacts/return-delivery/two-field-connection-report.md"
+type = "text"
+title = "Two-field connection — completion evidence"
+description = "Six requested cases, 81 passing backend tests, full regression counts, verification placement and explicit NOT RUN items. Workspace only; nothing published."
+logical_id = "ac85d26f-73db-4502-a054-78bc0ecc8d64"
+content_hash = "sha256:74e2976c955d4825eb046b6fe6b66934327d3a9544448d3c2b1af0b95cd2caca"
+size = 5942
+mtime_ms = 1794316927996
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/ac85d26f-73db-4502-a054-78bc0ecc8d64/aebc8c17-2f5d-4199-9af5-bde1a8c73317"
+storage_version_token = "1794316933552204"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "eqTm--WOYFCgcUTr8-xA6"
+uri = "file://generated-artifacts/return-delivery/connect512-identity.jpg"
+type = "image"
+title = "Workspace identity — six-word fingerprint"
+description = "Actual browser-rendered GET /api/handshake/identity: guide eager betray dawn cushion grow; hex 67889c559bf366ce."
+logical_id = "cb3f922b-3e5f-4dcd-9e1b-37dfc34d766c"
+content_hash = "sha256:e1009eed021b8a7bfc18b507690c9d79eca5ab089ec74c1c764215891ed5bc92"
+size = 43678
+mtime_ms = 1794321557315
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/cb3f922b-3e5f-4dcd-9e1b-37dfc34d766c/d832b4f0-5cb1-4df3-ba7a-55c063dcbbe5"
+storage_version_token = "1794321617480003"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "ukSoKg72gUAq1ne459Gvr"
+uri = "file://generated-artifacts/return-delivery/connect512-service-report.md"
+type = "text"
+title = "Connect to 512 — service completion evidence"
+description = "Actual identity JSON, zero-key vector, no-variable provisioning/restart proof, explicit fallback results, 90 passing backend tests and NOT RUN items."
+logical_id = "e7b47543-e6d4-457f-a11c-6e97591b4faa"
+content_hash = "sha256:32e807d9712cd09651e55e04983736aaf4e1afc907896b496fb326c37f141178"
+size = 7804
+mtime_ms = 1794321606111
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/e7b47543-e6d4-457f-a11c-6e97591b4faa/1e2c4bbc-7bda-41ba-a860-6c23caf42f5b"
+storage_version_token = "1794321618080257"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "Dl6IwZxkZiXG84X65GQFX"
+uri = "file://generated-artifacts/return-delivery/prelaunch-registration-acceptance.md"
+type = "text"
+title = "Pre-launch registration — acceptance evidence"
+description = "Corrected key fingerprint, full suite and build results, workspace identity, scope protections, and explicit genuine-PRIME acceptance limits."
+logical_id = "9a0648a0-ebff-4c9d-9d02-d13ff7f3663c"
+content_hash = "sha256:7f22dc224038ad567422e158fb22601557a50f9083466e0a7620eb6e650cf670"
+size = 7778
+mtime_ms = 1794405278731
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/9a0648a0-ebff-4c9d-9d02-d13ff7f3663c/091ab078-140c-4d2d-b382-0b9dddcc9f04"
+storage_version_token = "1794405293818474"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "nhYb1yucSvyFhwEGeefv7"
+uri = "file://generated-artifacts/return-delivery/kernel-1.3.2-import-report.md"
+type = "text"
+title = "Kernel 1.3.2 — import and test evidence"
+description = "Verified archive and unchanged library import, exact verifier output, suite failures, old-pin locations, workspace identity and outstanding published gate."
+logical_id = "2fac6021-0ca2-4218-b44c-4b58429fafea"
+content_hash = "sha256:fa7521e0e6fa485621fed6c12580ebcab05c64b9833cf99b2f14e359a51125d2"
+size = 7894
+mtime_ms = 1794679547690
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/2fac6021-0ca2-4218-b44c-4b58429fafea/8beb4b5a-4b0f-4c9c-9c71-9ef6a479f2f8"
+storage_version_token = "1794679559541061"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "N7kkymIAy4Sm2wcsqIgja"
+uri = "file://generated-artifacts/return-delivery/kernel-1.3.2-adoption-report.md"
+type = "text"
+title = "Kernel 1.3.2 adoption — completion evidence"
+description = "Authorized three-file adoption, full suite counts against baseline, unchanged historical fixture and pre-existing failure, and workspace Kernel PASS."
+logical_id = "61dfcb7d-c6a3-4305-aff8-dffbff73c567"
+content_hash = "sha256:61dc865273abf86d369d7ea4c371ea3672be2c90f78103de9b0a7a4c7787c103"
+size = 5101
+mtime_ms = 1794680589874
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/61dfcb7d-c6a3-4305-aff8-dffbff73c567/5b960e3c-9fe7-4e46-84a4-9f245df243cd"
+storage_version_token = "1794680596940713"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "FgVBxykk42K9dMiojrGhO"
+uri = "file://generated-artifacts/return-delivery/carried-answers-receiving-report.md"
+type = "text"
+title = "Carried answers — receiving completion evidence"
+description = "Implemented wire contract, mapping, suite counts, retained failure and NOT RUN items."
+logical_id = "76069233-a215-442b-b633-473566f0809d"
+content_hash = "sha256:afa9a2db5238fc84fcbb2cbf5b9af8c12f0d3ca1fdd43a52786f55a0b9b720dd"
+size = 10925
+mtime_ms = 1794693881231
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/76069233-a215-442b-b633-473566f0809d/db9e6d88-22ee-4f86-9217-2c09efe5389d"
+storage_version_token = "1794693897974275"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "jZN41nYrJNgi-dYmHcVl-"
+uri = "file://docs/carried-launch-receiving.md"
+type = "text"
+title = "PRIME integration — exact receiving wire"
+description = "202 launch receipt, fragment pickup token, one-time exchange and completion capability contract."
+logical_id = "eca9a448-d04c-4b32-b5f5-5ff656b1e868"
+content_hash = "sha256:f2200b2770b55d1f91fa526d25b76ca78ee9ad9818982226b9b9d161b901199e"
+size = 5740
+mtime_ms = 1794693752447
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/eca9a448-d04c-4b32-b5f5-5ff656b1e868/a848e1b6-45cb-4301-918f-41a7682f620b"
+storage_version_token = "1794693898545071"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "qUMrsjniGPvwVCL03-XWf"
+uri = "file://generated-artifacts/return-delivery/headless-bind-report.md"
+type = "text"
+title = "Headless bind — completion evidence and runtime prerequisite"
+description = "Implementation, full suite counts, synthetic artifact hashes, retained failure and NOT RUN items."
+logical_id = "2727616e-5758-4976-93cc-42b76dba4366"
+content_hash = "sha256:952f75ebb9ba7828221626be68dc2d145d321e835fdba42f28a8a239d0edd2f5"
+size = 8657
+mtime_ms = 1794697168243
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/2727616e-5758-4976-93cc-42b76dba4366/4adad6f2-c15b-440d-9203-ebdc6f8bc3e0"
+storage_version_token = "1794697199868879"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "-9tEXQZibP2AdAtVUw0Zb"
+uri = "file://docs/headless-bind-contract.md"
+type = "text"
+title = "Headless bind — exact integration contract"
+description = "Signed answer and consent shapes, complete worksheet requirements, generated terms hosting and held delivery."
+logical_id = "910cce6d-0f3b-45bb-93b0-88d2071c0024"
+content_hash = "sha256:25079db3a8407824937322075ed086aa8113fd044699d323c1978551368f6e5c"
+size = 5988
+mtime_ms = 1794697145291
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/910cce6d-0f3b-45bb-93b0-88d2071c0024/390b1fce-662d-4519-a28d-05f5e5c6b8a8"
+storage_version_token = "1794697200546803"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "LwtfWhZscxmdbKQ_G-Os7"
+uri = "file://artifacts/api-server/tests/fixtures/agreement-v0.3.golden.pdf"
+type = "pdf"
+title = "Agreement v0.3 demonstration — PENDING REVIEW"
+description = "Historical 826204a4 record, rendered for review only. 3 pages; 27,101 bytes. Filed artifacts remain unchanged."
+logical_id = "5198ef33-577a-4365-a6d5-43440dedb870"
+content_hash = "sha256:6985c9ddc2aff7489d6b8d897b7c0d671f83564a59ccaa7048777ff4371ec69f"
+size = 27101
+mtime_ms = 1794842405239
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/5198ef33-577a-4365-a6d5-43440dedb870/b9443819-a39e-4fba-b9b7-304b54732345"
+storage_version_token = "1794842637009799"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "LavWhQkIEIOxA7gSrteYc"
+uri = "file://generated-artifacts/agreement-template-v0.3/acceptance-report.txt"
+type = "text"
+title = "Agreement v0.3 — acceptance report"
+description = "DONE / NOT DONE evidence, all test counts, golden hash, reported identity fallbacks and unresolved specification cases. Nothing published."
+logical_id = "0ea3ce93-6dc5-4ec3-a2b5-025ad6912870"
+content_hash = "sha256:aa7f4a5a84d622fe1c0a4d8d71a0b57c3c755253f576d5840e637528c9d32d17"
+size = 10906
+mtime_ms = 1794842597240
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:69f3689d-bca4-4b8d-a882-a220e3096d90/0ea3ce93-6dc5-4ec3-a2b5-025ad6912870/2d73b45b-ca7c-475c-ad9f-8b5ba826b6db"
+storage_version_token = "1794842637542374"
+content_type = "text/plain"

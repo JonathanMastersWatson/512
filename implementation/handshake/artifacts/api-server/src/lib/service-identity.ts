@@ -2,6 +2,7 @@ import { createPublicKey } from "node:crypto";
 import { KERNEL_VERSION, KERNEL_CHECKSUM } from "@workspace/kernel-512";
 import { digest, signingKey } from "./handoff-auth";
 import { initializedReturnKey } from "./return-key-store";
+import { fingerprintWords } from "./fingerprint-words";
 
 /** Public material only. Never derive a public identity from browser-controlled Host headers. */
 export function serviceIdentity() {
@@ -38,7 +39,8 @@ export function serviceIdentity() {
     service_display_name: "512 Handshake", base_url, base_url_state,
     return_key_id: "512-handshake-return-1", key_state, public_key,
     public_key_format: "ed25519-raw-32-base64url",
-    fingerprint, fingerprint_format: "sha256-raw-key-hex-first-16",
+    fingerprint, fingerprint_words: fingerprint ? fingerprintWords(fingerprint) : null,
+    fingerprint_format: "sha256-raw-key-hex-first-16",
     kernel_version: KERNEL_VERSION, kernel_pin: KERNEL_CHECKSUM,
   };
 }

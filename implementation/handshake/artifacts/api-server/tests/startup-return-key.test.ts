@@ -64,6 +64,21 @@ if (mode) {
       assert.ok(!hidden || !results.some(r => r.response.includes(hidden)), "No stored private bytes in responses");
       const responseIdentity = JSON.parse(results[0].response);
       assert.deepEqual(responseIdentity, identity);
+      const htmlResponse = await fetch(`http://127.0.0.1:${port}/api/handshake/identity`, {
+        headers: { Accept: "text/html" },
+      });
+      const html = await htmlResponse.text();
+      assert.equal(htmlResponse.status, 200);
+      assert.match(htmlResponse.headers.get("Content-Type") ?? "", /text\/html/);
+      assert.match(htmlResponse.headers.get("Vary") ?? "", /Accept/);
+      assert.match(html, /512 Handshake/);
+      assert.ok(!hidden || !html.includes(hidden), "No private key in HTML");
+      if (identity.fingerprint_words) {
+        for (const word of identity.fingerprint_words) assert.ok(html.includes(`<li>${word}</li>`));
+        assert.ok(html.includes(identity.fingerprint!));
+      } else {
+        assert.match(html, /Return key not provisioned/);
+      }
       assert.equal(results[0].code, 200);
       assert.equal(results[2].code, 404);
       assert.equal(results[3].code, 404);
@@ -132,26 +147,43 @@ if (mode) {
       "6f89818a83ab238dc38cbebdcc217aa517b4af404a91c46f6ccab4c4e66f4b13");
     for (let i = 1; i <= 7; i++) assert.ok(section.includes(`### ${i}.`));
   });
-  test("unarmed restart remains absent, identity null and signing 503", async () => isolated(async schema => {
+  test("explicit non-arm fallback restart remains absent, identity null and signing 503", async () => isolated(async schema => {
     for (let i = 0; i < 2; i++) {
-      const { result } = await probe(schema);
+      const { result } = await probe(schema, "wait");
       assert.equal(result.initialized.outcome, "not_armed");
       assert.equal(result.identity.key_state, "not_provisioned");
       assert.equal(result.identity.public_key, null);
       assert.equal(result.identity.fingerprint, null);
+      assert.equal(result.identity.fingerprint_words, null);
       assert.equal(result.signingStatus, 503);
     }
     assert.equal((await pool.query(`SELECT count(*)::int AS n FROM "${schema}".handshake_return_keys`)).rows[0].n, 0);
   }));
-  test("only exact arm configuration generates; other values and HTTP query cannot arm", async () => isolated(async schema => {
+  test("explicit non-arm values wait; HTTP query cannot override fallback configuration", async () => isolated(async schema => {
     for (const flag of ["", "ARM", "true", "arm "]) {
       const { result } = await probe(schema, flag);
       assert.equal(result.identity.key_state, "not_provisioned");
     }
-    const { result } = await probe(schema, undefined, "sweep");
+    const { result } = await probe(schema, "wait", "sweep");
     assert.equal(result.identity.key_state, "not_provisioned");
     assert.ok(result.http.some((r: any) => r.path.includes("?") && r.code === 200));
     assert.equal((await pool.query(`SELECT count(*)::int AS n FROM "${schema}".handshake_return_keys`)).rows[0].n, 0);
+  }));
+  test("NO variable on empty store provisions once; fresh restart preserves fingerprint and both signatures verify", async () => isolated(async schema => {
+    const a = (await probe(schema)).result, b = (await probe(schema)).result;
+    assert.equal(a.initialized.outcome, "provisioned_now");
+    assert.equal(b.initialized.outcome, "already_provisioned");
+    verifyProof(a); verifyProof(b);
+    assert.equal(a.identity.fingerprint, b.identity.fingerprint);
+    assert.equal(a.identity.public_key, b.identity.public_key);
+    assert.deepEqual(a.identity.fingerprint_words, b.identity.fingerprint_words);
+    assert.equal(a.identity.fingerprint_words.length, 6);
+    assert.equal((await pool.query(`SELECT count(*)::int AS n FROM "${schema}".handshake_return_keys`)).rows[0].n, 1);
+    console.log("NO_FLAG_RESTART_PROOF " + JSON.stringify({
+      first: a.initialized.outcome, second: b.initialized.outcome,
+      fingerprint_before: a.identity.fingerprint, fingerprint_after: b.identity.fingerprint,
+      fingerprint_words: a.identity.fingerprint_words, both_signatures_verified: true,
+    }));
   }));
   test("armed startup provisions one persistent pair and serves a verifying public identity", async () => isolated(async schema => {
     const { result } = await probe(schema, "arm");

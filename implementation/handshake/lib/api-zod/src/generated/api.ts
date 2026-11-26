@@ -11,6 +11,11 @@ import * as zod from 'zod';
 /**
  * Public service identity. No authentication. No private key or PRIME trust configuration is exposed.
  */
+export const getHandshakeIdentityResponseFingerprintWordsMin = 6;
+export const getHandshakeIdentityResponseFingerprintWordsMax = 6;
+
+
+
 export const GetHandshakeIdentityResponse = zod.object({
   "service_display_name": zod.string(),
   "base_url": zod.string().url().nullable(),
@@ -20,6 +25,7 @@ export const GetHandshakeIdentityResponse = zod.object({
   "public_key": zod.string().nullable(),
   "public_key_format": zod.enum(['ed25519-raw-32-base64url']),
   "fingerprint": zod.string().nullable(),
+  "fingerprint_words": zod.array(zod.string()).min(getHandshakeIdentityResponseFingerprintWordsMin).max(getHandshakeIdentityResponseFingerprintWordsMax).nullable(),
   "fingerprint_format": zod.enum(['sha256-raw-key-hex-first-16']),
   "kernel_version": zod.string(),
   "kernel_pin": zod.string()
@@ -93,6 +99,55 @@ export const CommandHandshakeDeliveryResponse = zod.object({
 })
 
 
+export const GetGeneratedHandshakeTermsParams = zod.object({
+  "terms_id": zod.coerce.string().uuid()
+})
+
+export const GetGeneratedHandshakeTermsResponse = zod.string()
+
+
+export const ReceiveHandshakeLaunchParams = zod.object({
+  "handoff_id": zod.coerce.string()
+})
+
+export const receiveHandshakeLaunchBodyLaunchEnvelopeMax = 131072;
+
+
+
+export const ReceiveHandshakeLaunchBody = zod.object({
+  "launch_envelope": zod.string().max(receiveHandshakeLaunchBodyLaunchEnvelopeMax)
+})
+
+export const receiveHandshakeLaunchResponsePickupTokenRegExp = new RegExp('^[A-Za-z0-9_-]{43}$');
+
+
+export const ReceiveHandshakeLaunchResponse = zod.object({
+  "pickup_token": zod.string().regex(receiveHandshakeLaunchResponsePickupTokenRegExp)
+})
+
+
+export const ResolveHandshakeLaunchParams = zod.object({
+  "handoff_id": zod.coerce.string()
+})
+
+export const resolveHandshakeLaunchBodyPickupTokenRegExp = new RegExp('^[A-Za-z0-9_-]{43}$');
+
+
+export const ResolveHandshakeLaunchBody = zod.object({
+  "pickup_token": zod.string().regex(resolveHandshakeLaunchBodyPickupTokenRegExp)
+})
+
+export const resolveHandshakeLaunchResponseAccessTokenRegExp = new RegExp('^[A-Za-z0-9_-]{43}$');
+
+
+export const ResolveHandshakeLaunchResponse = zod.object({
+  "access_token": zod.string().regex(resolveHandshakeLaunchResponseAccessTokenRegExp),
+  "handoff_id": zod.string(),
+  "delivery_id": zod.string().uuid(),
+  "answers": zod.record(zod.string(), zod.string())
+})
+
+
 export const registerHandshakeLaunchBodyLaunchEnvelopeMax = 8192;
 
 export const registerHandshakeLaunchBodyAccessTokenRegExp = new RegExp('^[A-Za-z0-9_-]{43}$');
@@ -122,6 +177,7 @@ export const RegisterHandshakeLaunchResponse = zod.object({
 export const completeHandshakeBodyAccessTokenRegExp = new RegExp('^[A-Za-z0-9_-]{43}$');
 export const completeHandshakeBodyLaunchEnvelopeMax = 8192;
 
+export const completeHandshakeBodyHandoffIdRegExp = new RegExp('^[A-Za-z0-9_-]{1,160}$');
 export const completeHandshakeBodySnapshotHistoryMax = 100;
 
 export const completeHandshakeBodySnapshotTermsTextMax = 200000;
@@ -131,6 +187,7 @@ export const completeHandshakeBodySnapshotTermsTextMax = 200000;
 export const CompleteHandshakeBody = zod.object({
   "access_token": zod.string().regex(completeHandshakeBodyAccessTokenRegExp),
   "launch_envelope": zod.string().max(completeHandshakeBodyLaunchEnvelopeMax).optional(),
+  "handoff_id": zod.string().regex(completeHandshakeBodyHandoffIdRegExp).optional(),
   "snapshot": zod.object({
   "record": zod.record(zod.string(), zod.unknown()),
   "history": zod.array(zod.record(zod.string(), zod.unknown())).max(completeHandshakeBodySnapshotHistoryMax),

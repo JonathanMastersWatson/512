@@ -56,6 +56,12 @@ export interface HandshakeIdentity {
   public_key_format: HandshakeIdentityPublicKeyFormat;
   /** @nullable */
   fingerprint: string | null;
+  /**
+     * @minItems 6
+     * @maxItems 6
+     * @nullable
+     */
+  fingerprint_words: string[] | null;
   fingerprint_format: HandshakeIdentityFingerprintFormat;
   kernel_version: string;
   kernel_pin: string;
@@ -109,6 +115,26 @@ export interface HandshakeCommandInput {
   command_envelope: string;
 }
 
+export interface SignedHandshakeLaunch {
+  /** @maxLength 131072 */
+  launch_envelope: string;
+}
+
+export interface HandshakeLaunchReference {
+  /** @pattern ^[A-Za-z0-9_-]{43}$ */
+  pickup_token: string;
+}
+
+export type HandshakeCarriedAnswersAnswers = {[key: string]: string};
+
+export interface HandshakeCarriedAnswers {
+  /** @pattern ^[A-Za-z0-9_-]{43}$ */
+  access_token: string;
+  handoff_id: string;
+  delivery_id: string;
+  answers: HandshakeCarriedAnswersAnswers;
+}
+
 export interface HandshakeLaunchInput {
   /** @maxLength 8192 */
   launch_envelope: string;
@@ -146,6 +172,8 @@ export interface HandshakeCompletionInput {
   access_token: string;
   /** @maxLength 8192 */
   launch_envelope?: string;
+  /** @pattern ^[A-Za-z0-9_-]{1,160}$ */
+  handoff_id?: string;
   snapshot: HandshakeCompletionInputSnapshot;
 }
 

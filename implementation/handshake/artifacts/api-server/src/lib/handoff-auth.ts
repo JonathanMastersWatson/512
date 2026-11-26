@@ -1,6 +1,7 @@
 import { createHash, createPrivateKey, createPublicKey, sign, verify, type KeyObject } from "node:crypto";
 import { z } from "zod";
 import { initializedReturnKey } from "./return-key-store";
+import { adoptingPlatform } from "./platform-registration";
 
 export const uuid = z.string().uuid();
 export const handoffIdentifier = z.string().regex(/^[A-Za-z0-9_-]{1,160}$/);
@@ -22,6 +23,11 @@ export const publicKey = (raw: string) => {
 export const launchClaims = z.object({
   handoff_id: handoffIdentifier, return_destination: z.string().url(), aud: z.literal("512-handshake"),
   iat: z.number().int(), exp: z.number().int(), jti: uuid,
+  answers: z.record(z.string().max(160), z.unknown()).optional(),
+  declaration_complete: z.boolean().optional(),
+  consent: z.unknown().optional(),
+  channel_name: z.string().min(1).max(420).optional(),
+  account_name: z.string().min(1).max(420).optional(),
 }).strict();
 export type Launch = z.infer<typeof launchClaims>;
 export const commandClaims = z.object({
@@ -43,7 +49,7 @@ function verifyPrimeRequest(envelope: string, handoffId: string, requestOrigin: 
     const [h, p, s] = parts;
     const header = JSON.parse(Buffer.from(h, "base64url").toString("utf8"));
     const expectedType = purpose === "command" ? "VEX-DELIVERY-COMMAND" : "VEX-HANDOFF-STATUS";
-    if (header.alg !== "EdDSA" || header.typ !== expectedType || header.kid !== "vex-prime-launch-1"
+    if (header.alg !== "EdDSA" || header.typ !== expectedType || header.kid !== adoptingPlatform.launchKeyId
       || Object.keys(header).some(k => !["alg", "typ", "kid"].includes(k))) throw new Error();
     if (!verify(null, Buffer.from(`${h}.${p}`), publicKey(rawKey), Buffer.from(s, "base64url"))) throw new Error();
     const claims = commandClaims.parse(JSON.parse(Buffer.from(p, "base64url").toString("utf8")));
@@ -75,7 +81,7 @@ export function verifyLaunch(envelope: string, options: { key?: string; origin?:
     if (parts.length !== 3 || parts.some(p => !/^[A-Za-z0-9_-]+$/.test(p))) throw new Error();
     const [h, p, s] = parts;
     const header = JSON.parse(Buffer.from(h, "base64url").toString("utf8"));
-    if (header.alg !== "EdDSA" || header.typ !== "VEX-LAUNCH" || header.kid !== "vex-prime-launch-1"
+    if (header.alg !== "EdDSA" || header.typ !== "VEX-LAUNCH" || header.kid !== adoptingPlatform.launchKeyId
       || Object.keys(header).some(k => !["alg", "typ", "kid"].includes(k))) throw new Error();
     if (!verify(null, Buffer.from(`${h}.${p}`), publicKey(rawKey), Buffer.from(s, "base64url"))) throw new Error();
     const claims = launchClaims.parse(JSON.parse(Buffer.from(p, "base64url").toString("utf8")));

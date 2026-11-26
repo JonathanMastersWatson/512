@@ -8,6 +8,8 @@
 
 export * from './handshakeArtifact';
 export * from './handshakeArtifactKind';
+export * from './handshakeCarriedAnswers';
+export * from './handshakeCarriedAnswersAnswers';
 export * from './handshakeCommandInput';
 export * from './handshakeCompletionInput';
 export * from './handshakeCompletionInputSnapshot';
@@ -24,5 +26,7 @@ export * from './handshakeIdentityKeyState';
 export * from './handshakeIdentityPublicKeyFormat';
 export * from './handshakeIdentityReturnKeyId';
 export * from './handshakeLaunchInput';
+export * from './handshakeLaunchReference';
 export * from './handshakeStatus';
 export * from './healthStatus';
+export * from './signedHandshakeLaunch';

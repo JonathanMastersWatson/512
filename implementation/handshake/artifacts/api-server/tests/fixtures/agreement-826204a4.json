@@ -1,0 +1,289 @@
+{
+  "record": {
+    "fields": [
+      {
+        "id": "access",
+        "type": "enum",
+        "state": "declared_value",
+        "value": "Open to all"
+      },
+      {
+        "id": "access.approval_sla",
+        "type": "metric-with-as-of-date",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "access.geographic_restrictions",
+        "type": "text",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "access.identity_requirement",
+        "type": "enum",
+        "state": "declared_value",
+        "value": "Declared identity"
+      },
+      {
+        "id": "access.sanctions_screening",
+        "type": "enum",
+        "state": "declared_value",
+        "value": "Not applicable"
+      },
+      {
+        "id": "accountable_party",
+        "type": "text",
+        "state": "declared_value",
+        "value": "Jon Watson"
+      },
+      {
+        "id": "artifact_name",
+        "type": "text",
+        "state": "declared_value",
+        "value": "The Machine Speed Papers — Series"
+      },
+      {
+        "id": "authority_basis",
+        "type": "enum",
+        "state": "declared_value",
+        "value": "Owned"
+      },
+      {
+        "id": "change.changelog_url",
+        "type": "text",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "change.material_definition",
+        "type": "text",
+        "state": "declared_value",
+        "value": "Nothing counts as a big change"
+      },
+      {
+        "id": "change.notice_method",
+        "type": "text",
+        "state": "declared_value",
+        "value": "New terms version posted at the terms address before it takes effect"
+      },
+      {
+        "id": "change.notice_period_days",
+        "type": "metric-with-as-of-date",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "content.corrections_log",
+        "type": "text",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "content.editorial_policy_hash",
+        "type": "identifier-with-verification-class",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "counterparty_exit_path",
+        "type": "text",
+        "state": "declared_value",
+        "value": "leave, turn off the connection. Leaving is voluntary whenever you want."
+      },
+      {
+        "id": "entity.accountable_human",
+        "type": "text",
+        "state": "declared_value",
+        "value": "Jon Watson"
+      },
+      {
+        "id": "entity.business_license",
+        "type": "identifier-with-verification-class",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "entity.human_contact",
+        "type": "contact",
+        "state": "declared_value",
+        "value": "jonmwatson@gmail.com"
+      },
+      {
+        "id": "entity.jurisdiction",
+        "type": "text",
+        "state": "declared_value",
+        "value": "Ontario, Canada"
+      },
+      {
+        "id": "entity.legal_type",
+        "type": "enum",
+        "state": "declared_value",
+        "value": "Individual"
+      },
+      {
+        "id": "entity.registered_address",
+        "type": "text",
+        "state": "declared_value",
+        "value": "12 Cedar Avenue, Toronto, Ontario, M4E 1k2, Canada"
+      },
+      {
+        "id": "entity.registration_number",
+        "type": "identifier-with-verification-class",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "escalation_contact",
+        "type": "contact",
+        "state": "declared_value",
+        "value": "jonmwatson@gmail.com"
+      },
+      {
+        "id": "exit.notice_period_days",
+        "type": "metric-with-as-of-date",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "exit_notice",
+        "type": "text",
+        "state": "declared_value",
+        "value": "Email the human; effective on receipt; past receipts stay valid."
+      },
+      {
+        "id": "identity.duns",
+        "type": "identifier-with-verification-class",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "identity.lei",
+        "type": "identifier-with-verification-class",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "identity_verification",
+        "type": "enum",
+        "state": "declared_value",
+        "value": "self_asserted"
+      },
+      {
+        "id": "rights.chain_of_title_hash",
+        "type": "identifier-with-verification-class",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "rights.ip_disputes",
+        "type": "enum",
+        "state": "declared_value",
+        "value": "None declared"
+      },
+      {
+        "id": "support.coverage_hours",
+        "type": "text",
+        "state": "declared_value",
+        "value": "9am to 5pm Toronto, Ontario, Canada. Eastern Standard Time"
+      },
+      {
+        "id": "support.response_sla",
+        "type": "metric-with-as-of-date",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "support.secondary_contact",
+        "type": "contact",
+        "state": "declared_value",
+        "value": "jonmwatson@verified-exchange.com"
+      },
+      {
+        "id": "support.status_page_url",
+        "type": "text",
+        "state": "declared_null",
+        "value": null
+      },
+      {
+        "id": "terms.counterparty_class",
+        "type": "enum",
+        "state": "declared_value",
+        "value": "Individual"
+      },
+      {
+        "id": "terms.equality",
+        "type": "enum",
+        "state": "declared_value",
+        "value": "Identical for all parties"
+      },
+      {
+        "id": "terms.hash",
+        "type": "identifier-with-verification-class",
+        "state": "declared_value",
+        "value": {
+          "identifier": "b2467b1f27369e4383e41858a279eddf420878cb23eb62f4ce8206b3c602ea1c",
+          "verification_class": "self_asserted"
+        }
+      },
+      {
+        "id": "terms.reference_uri",
+        "type": "text",
+        "state": "declared_value",
+        "value": "https://512-handshake.replit.app/api/handshake/terms/cbea15f1-76fa-44a7-98b7-eb0a417c17e6"
+      },
+      {
+        "id": "terms.version",
+        "type": "text",
+        "state": "declared_value",
+        "value": "v1.0"
+      }
+    ],
+    "schema": "512.bind-record/1",
+    "bound_at": "2026-11-15T20:50:54.954Z",
+    "profile_id": "512-generic",
+    "record_hash": "842d0cfebccd7a7fe180d10715291976598386d9406c113a3f7889fb53fd8929",
+    "attestations": {
+      "fixed": {
+        "versioning": "A rule change requires a new explicit version and notice through the stated method.",
+        "prior_records": "Past receipts remain verifiable. Withdrawal is forward-only and never rewrites history.",
+        "failure_behavior": "On failure, reveal governing rules, name the failed check and human contact, and do not serve or charge."
+      },
+      "onboarding": {
+        "consent": true,
+        "terms_hash": "b2467b1f27369e4383e41858a279eddf420878cb23eb62f4ce8206b3c602ea1c",
+        "consented_at": "2026-11-15T20:50:53.077Z",
+        "evidence_ref": "826204a4-d30d-42a9-aefe-90d37ae135f7",
+        "screen_version": "00/1",
+        "terms_evidence_ref": "https://512-handshake.replit.app/api/handshake/terms/cbea15f1-76fa-44a7-98b7-eb0a417c17e6",
+        "terms_retrievable_attested": true
+      },
+      "change_notice_reference": ""
+    },
+    "kernel_version": "512-kernel/1.3.2",
+    "kernel_checksum": "188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7",
+    "profile_version": "1.0.0",
+    "profile_checksum": "5796056276c358969d895742963d688224f3b24ec2a9704d2b326a59dbf865e5",
+    "terms_references": [
+      {
+        "uri": "https://512-handshake.replit.app/api/handshake/terms/cbea15f1-76fa-44a7-98b7-eb0a417c17e6",
+        "hash": "b2467b1f27369e4383e41858a279eddf420878cb23eb62f4ce8206b3c602ea1c",
+        "version": "v1.0"
+      }
+    ],
+    "prior_record_hash": null,
+    "worksheet_version": "512-worksheet/2.0.0",
+    "worksheet_checksum": "64e9fd950c1645e968872c7f0b55a8421aa66c3daaea48793439616b8166ee02"
+  },
+  "termsText": "MY TERMS — The Machine Speed Papers — Series\nVersion v1.0 — written from my own answers, 2026-11-15\n\nWho is accountable: Jon Watson. Authority basis: Owned.\nWhat I offer: The Machine Speed Papers — Series.\nWho may take part: Open to all.\nHow a party leaves: Email the human; effective on receipt; past receipts stay valid.\nHow changes are announced: New terms version posted at the terms address before it takes effect. Nothing changes silently.\nWhich human answers: Jon Watson, jonmwatson@gmail.com\nWhat is not stated here is not promised.",
+  "context": {
+    "witnessing": "unwitnessed",
+    "consent": {
+      "consent_text": "I, Jon Watson, take part willingly and bind these answers — and the declined details — as one agreement.",
+      "consented_at": "2026-11-15T20:50:53.077Z",
+      "consented_by": "acc_jonathan_m_watson",
+      "consent_given": true,
+      "onboarding_non_coercive": true
+    }
+  }
+}

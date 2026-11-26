@@ -37,7 +37,7 @@ export type FixedAttestation = {
   statement: string;
 };
 
-export const KERNEL_VERSION = "512-kernel/1.3.1";
+export const KERNEL_VERSION = "512-kernel/1.3.2";
 export const WORKSHEET_VERSION = "512-worksheet/2.0.0";
 export const DEFAULT_PROFILE_ID = "512-generic";
 export const DEFAULT_PROFILE_VERSION = "1.0.0";
@@ -240,7 +240,7 @@ export const CORE_FIELDS: readonly FieldDefinition[] = [
     panel: "I",
     type: "enum",
     tier: "DEEP",
-    options: ["Corporation", "Partnership", "Sole proprietor", "Other"],
+    options: ["Corporation", "Partnership", "Sole proprietor", "Other", "Individual"],
   },
   { id: "entity.jurisdiction", panel: "I", type: "text", tier: "DEEP" },
   {

@@ -2,8 +2,14 @@ import { createDraft, type Draft, type BoundDeclaration } from "./declaration";
 import { FIELDS, CORE_IDS } from "./field-menu";
 export type StoredState = { draft: Draft; records: BoundDeclaration[]; selectedHash: string | null };
 const KEY = "512-handshake-local-v1";
+// A new handoff never inherits another handoff's answers, consent or bound history.
+function storageKey() {
+  const params = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
+  const ref = params.get("handoff");
+  return ref ? `${KEY}:handoff:${ref}` : KEY;
+}
 export function loadState(): StoredState {
-  const raw = localStorage.getItem(KEY);
+  const raw = localStorage.getItem(storageKey());
   if (raw === null) return { draft: createDraft(), records: [], selectedHash: null };
   const state = JSON.parse(raw) as StoredState;
   if (!state || typeof state !== "object" || !Array.isArray(state.records) || !state.draft
@@ -31,5 +37,5 @@ export function saveState(state: StoredState): void {
     const answer = safe.draft.answers[field.id];
     if (answer?.state === "value") answer.value = "";
   }
-  localStorage.setItem(KEY, JSON.stringify(safe));
+  localStorage.setItem(storageKey(), JSON.stringify(safe));
 }

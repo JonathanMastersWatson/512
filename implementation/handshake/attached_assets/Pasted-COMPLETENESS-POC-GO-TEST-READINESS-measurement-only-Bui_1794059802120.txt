@@ -1,0 +1,109 @@
+COMPLETENESS + POC GO TEST READINESS —
+measurement only. Build nothing, fix
+nothing, publish nothing. Report numbers
+and verbatim values, not adjectives.
+Where a claim rests on an earlier report
+rather than a check you ran in this pass,
+label it PRIOR — do not present it as
+fresh evidence.
+
+The POC Go Test this measures readiness
+for: VEX PRIME launches this service; a
+real (non-synthetic) declaration is
+completed and bound; the return values
+are captured and filed against the
+channel on the VEX side. Measure each
+item READY / GAP / BLOCKER for that run.
+
+1. RELEASE STATE, BOTH SIDES OF THE GLASS.
+   Workspace: imported kernel version +
+   checksum; app-side EXPECTED_CHECKSUM.
+   Deployed (512-handshake.replit.app,
+   fresh context): version presented,
+   computed checksum, Kernel PASS or STOP.
+   State plainly whether workspace and
+   deployed agree, and what code the
+   deployed service is actually running
+   (the presets work landed after the
+   last deployed acceptance — say what
+   changed since, in workspace and in
+   deployment, separately).
+
+2. CORE FLOW, CURRENT EVIDENCE. On the
+   DEPLOYED service, synthetic data:
+   core-only walkthrough → Review
+   read-back → decline sweep → bind →
+   grow → bind v2 → recheck → fresh-load
+   persistence. Each step PASS/FAIL in
+   this pass, or PRIOR if not re-run.
+
+3. SUITES. Re-run the aggregate now:
+   foundation / service / model
+   acceptance / typecheck / build —
+   counts and exit codes.
+
+4. FIXTURES. The three genuine 1.2.0
+   records and the records bound during
+   the 1.3.1 deployed acceptance:
+   validation outcome under the imported
+   release, in this pass.
+
+5. PRESETS. State per preset 1–5:
+   exists in workspace? present on the
+   deployed service? End-to-end outcome
+   (bound / unbound with the deciding
+   constraint). Downloads on all five:
+   human-speed document and machine-
+   speed record — and for the machine
+   record, does it validate against
+   Schema PRIME core.v5.json (v5.1.0)
+   and carry schema_hash c4ca5e7f…?
+   If the presets were never built or
+   never published, say exactly that.
+
+6. RETURN PATH. After a bind, what does
+   the operator actually get, and how?
+   List the return values the app
+   presents or makes copyable
+   (declaration_hash, terms_hash,
+   bound_at, worksheet_ref,
+   kernel_checksum, pinned_kernel_
+   version). Name any that are NOT
+   obtainable from the app as it stands —
+   the VEX side stores the pasted
+   receipt, so an unobtainable value is
+   a POC blocker.
+
+7. PLATFORM LAYER. Intake state, plainly:
+   the vex-prime registration's presence
+   (it ships in kernel 1.4.0, which is
+   filed in the 512 repo but may not be
+   imported here yet — say which), the
+   bundle intake's build state, and the
+   agreement-PDF state (blocked-on-PDF
+   was the last report — confirm or
+   update). GAP is an acceptable answer;
+   the POC v1 connection is core-only.
+
+8. TERMS. Door 1 generation and Door 2
+   round trip: current state. External
+   hosting of the terms document:
+   VERIFIED or UNVERIFIED, with what
+   evidence.
+
+9. GAP REGISTER. Every known gap in one
+   list, each marked BLOCKER or
+   NON-BLOCKER for the POC Go Test, one
+   line each. Include at least: intake
+   not built; PDF platform section;
+   external terms hosting; browser-local
+   record storage (records live in the
+   visitor's browser, not an account) —
+   and anything you find that is not on
+   this list.
+
+Close with a verdict: GO or NO-GO for
+the POC Go Test, naming the blockers
+that decided it. A NO-GO with named
+blockers is a successful report; a GO
+without fresh evidence is not.

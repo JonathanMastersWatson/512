@@ -4,9 +4,11 @@ import { initialTerms, type TermsState } from "./terms";
 
 export type Answer = {
   state: "value" | "declined"; value: string; asOf?: string;
+  source?: "vex-prime"; carriedValue?: string;
   verification?: "self_asserted" | "verifiable" | "verified"; evidence?: string;
 };
 export type Draft = {
+  launchAnswersOnly?: boolean; launchInitialized?: boolean;
   answers: Record<string, Answer>; added: string[]; version: number; priorHash: string | null;
   sweep: { ids: string[]; confirmedAt: string } | null;
   bindConsent: boolean; termsRetrievable: boolean; terms: TermsState;
@@ -45,10 +47,10 @@ export function addDetail(d: Draft, id: string): Draft {
 }
 /** Optional details begin declined in the draft; only final consent adopts them. */
 export function answerFor(d: Draft, id: string): Answer | undefined {
-  return d.answers[id] ?? (fieldById(id).core ? undefined : { state: "declined", value: "" });
+  return d.answers[id] ?? (fieldById(id).core || d.launchAnswersOnly ? undefined : { state: "declined", value: "" });
 }
 export function sweepIds(d: Draft): string[] {
-  return FIELDS.filter(f => !f.core && !d.added.includes(f.id)).map(f => f.id).sort();
+  return FIELDS.filter(f => !f.core && f.id !== "entity.human_contact" && !d.added.includes(f.id)).map(f => f.id).sort();
 }
 export function confirmSweep(d: Draft): Draft {
   return { ...d, sweep: { ids: sweepIds(d), confirmedAt: new Date().toISOString() }, bindConsent: false };

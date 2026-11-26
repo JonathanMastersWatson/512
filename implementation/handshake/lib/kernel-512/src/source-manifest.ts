@@ -20,8 +20,8 @@ export const SOURCE_FILE_MANIFEST = [
   },
   {
     "path": "src/checks.ts",
-    "bytes": 12903,
-    "sha256": "be55eaed76722338c9acb83e305efbcb1b5042f42890215b2e77dfc71853fac0"
+    "bytes": 13230,
+    "sha256": "98092de05060defed2ea274a4f2c8707cf2dea5a731174d69423c7a655964025"
   },
   {
     "path": "src/commit-gate.ts",
@@ -50,8 +50,8 @@ export const SOURCE_FILE_MANIFEST = [
   },
   {
     "path": "src/schema.ts",
-    "bytes": 11243,
-    "sha256": "3b8a1284c741af50ea32b7c6a9963dad005f58094fed612c9d41449a5c82bfeb"
+    "bytes": 11257,
+    "sha256": "462e863315ae3e32ddfa47c3816c0bfc7bbc5be9499235328b578e5508e99222"
   },
   {
     "path": "src/types.ts",
@@ -61,10 +61,10 @@ export const SOURCE_FILE_MANIFEST = [
   {
     "path": "src/worksheet.ts",
     "bytes": 707,
-    "sha256": "ba9515c0c920f20121e289183676777d5118eaa219b0ad9ed7e9cae382a9132a"
+    "sha256": "137a3206cf67384eec778cc09ac01a6defd6858f9d43741a3f10b59350ebc884"
   }
 ] as const;
 
-export const SOURCE_MANIFEST_TOTAL_BYTES = 116557;
+export const SOURCE_MANIFEST_TOTAL_BYTES = 116898;
 
-export const KERNEL_CHECKSUM = "6a644a7cd3e279efe4c77627b5c2bf381c5e3ce11f1341a6f67292265d104834";
+export const KERNEL_CHECKSUM = "188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7";

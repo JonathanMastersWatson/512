@@ -37,7 +37,8 @@ export async function initializeReturnKey() {
       // Preserve a pre-existing configured persistent key; arming never replaces it.
       next = decode(process.env.HANDSHAKE_RETURN_PRIVATE_KEY);
       outcome = "already_provisioned";
-    } else if (process.env.HANDSHAKE_PROVISION_RETURN_KEY === "arm") {
+    } else if (process.env.HANDSHAKE_PROVISION_RETURN_KEY === undefined
+      || process.env.HANDSHAKE_PROVISION_RETURN_KEY === "arm") {
       const pair = generateKeyPairSync("ed25519");
       const pem = pair.privateKey.export({ format: "pem", type: "pkcs8" }).toString();
       next = decode(pem);

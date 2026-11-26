@@ -21,6 +21,8 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/HandshakeIdentity" }
+            text/html:
+              schema: { type: string }
   /handshake/handoffs/{handoff_id}/status:
     parameters:
       - { name: handoff_id, in: path, required: true, schema: { type: string } }
@@ -67,6 +69,56 @@ paths:
         "409": { description: "Not bound, replay, already filed, or documents not ready" }
         "410": { description: Delivery window expired }
         "503": { description: PRIME trust is not configured }
+  /handshake/terms/{terms_id}:
+    get:
+      operationId: getGeneratedHandshakeTerms
+      parameters:
+        - { in: path, name: terms_id, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Immutable exact UTF-8 generated terms bytes
+          content:
+            text/plain:
+              schema: { type: string }
+        "404": { description: Generated terms not found }
+        "409": { description: Stored terms integrity failed }
+  /handshake/handoffs/{handoff_id}/launch:
+    post:
+      operationId: receiveHandshakeLaunch
+      parameters:
+        - { in: path, name: handoff_id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignedHandshakeLaunch" }
+      responses:
+        "202":
+          description: Verified launch stored; single-use ten-minute pickup returned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HandshakeLaunchReference" }
+        "401": { description: Invalid or expired signed launch; nothing registered }
+        "409": { description: Conflicting handoff }
+        "503": { description: Platform trust unavailable }
+  /handshake/handoffs/{handoff_id}/pickup:
+    post:
+      operationId: resolveHandshakeLaunch
+      parameters:
+        - { in: path, name: handoff_id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HandshakeLaunchReference" }
+      responses:
+        "200":
+          description: Capability-authorized verified answers; never cached
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HandshakeCarriedAnswers" }
+        "401": { description: Launch expired or trust refused }
+        "404": { description: No verified launch for this reference }
   /handshake/launch:
     post:
       operationId: registerHandshakeLaunch
@@ -161,7 +213,7 @@ components:
     HandshakeIdentity:
       type: object
       additionalProperties: false
-      required: [service_display_name, base_url, base_url_state, return_key_id, key_state, public_key, public_key_format, fingerprint, fingerprint_format, kernel_version, kernel_pin]
+      required: [service_display_name, base_url, base_url_state, return_key_id, key_state, public_key, public_key_format, fingerprint, fingerprint_words, fingerprint_format, kernel_version, kernel_pin]
       properties:
         service_display_name: { type: string }
         base_url: { type: ["string", "null"], format: uri }
@@ -171,6 +223,11 @@ components:
         public_key: { type: ["string", "null"] }
         public_key_format: { type: string, enum: [ed25519-raw-32-base64url] }
         fingerprint: { type: ["string", "null"] }
+        fingerprint_words:
+          type: ["array", "null"]
+          minItems: 6
+          maxItems: 6
+          items: { type: string }
         fingerprint_format: { type: string, enum: [sha256-raw-key-hex-first-16] }
         kernel_version: { type: string }
         kernel_pin: { type: string }
@@ -195,6 +252,26 @@ components:
       required: [command_envelope]
       properties:
         command_envelope: { type: string, minLength: 1, maxLength: 8192 }
+    SignedHandshakeLaunch:
+      type: object
+      required: [launch_envelope]
+      properties:
+        launch_envelope: { type: string, maxLength: 131072 }
+    HandshakeLaunchReference:
+      type: object
+      required: [pickup_token]
+      properties:
+        pickup_token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+    HandshakeCarriedAnswers:
+      type: object
+      required: [handoff_id, delivery_id, answers, access_token]
+      properties:
+        access_token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+        handoff_id: { type: string }
+        delivery_id: { type: string, format: uuid }
+        answers:
+          type: object
+          additionalProperties: { type: string }
     HandshakeLaunchInput:
       type: object
       required: [launch_envelope, access_token]
@@ -207,6 +284,7 @@ components:
       properties:
         access_token: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
         launch_envelope: { type: string, maxLength: 8192 }
+        handoff_id: { type: string, pattern: "^[A-Za-z0-9_-]{1,160}$" }
         snapshot:
           type: object
           required: [record, history, terms]

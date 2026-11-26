@@ -1,5 +1,6 @@
 import { logger } from "./lib/logger";
 import { initializeReturnKey } from "./lib/return-key-store";
+import { resolveVerificationTrust } from "./lib/prime-identity";
 
 const rawPort = process.env["PORT"];
 
@@ -18,6 +19,13 @@ if (Number.isNaN(port) || port <= 0) {
 try {
   const result = await initializeReturnKey();
   logger.info({ outcome: result.outcome }, result.message);
+  try {
+    await resolveVerificationTrust();
+    logger.info("PRIME trust checked; verification will check trust before each request.");
+  } catch (error) {
+    logger.warn({ reason: error instanceof Error ? error.message : "Trust check failed." },
+      "PRIME verification unavailable; requests will fail closed until trust checks pass.");
+  }
   // No request handlers or outbox worker start before key initialization commits.
   const { default: app } = await import("./app");
   app.listen(port, (err) => {

@@ -1,0 +1,157 @@
+ADD TO 512-HANDSHAKE — THE PLATFORM LAYER INTAKE
+Build only this. The governing document is the
+attached spec: "The VEX Profile for 512-Handshake".
+If this prompt and the spec disagree, STOP and
+name it.
+
+ACK GATE: reply with what you will build, the exact
+files, how platform fields will bind through the
+kernel library (item 4 — if the library cannot bind
+namespaced profile fields, STOP and say so before
+anything else), and what you will not touch. Then
+wait for my GO.
+
+WHAT THIS IS
+512-Handshake today is core-only. Platforms (first:
+VEX PRIME) keep their own extra field lists and
+push them to this service over the connection. This
+commission builds the receiving end: take in a
+platform bundle, validate it hard, render its layer
+clearly marked as the platform's, bind what the
+declarant adopts, and refuse whatever breaks the
+rules — by name.
+
+1. THE BUNDLE (the contract). A platform layer
+   arrives as one JSON bundle, by either carrier:
+   (a) launch parameter ?platform_bundle=<base64url
+   of the JSON>; (b) "Load platform layer" on the
+   start screen — paste or upload the same JSON.
+   Bundle shape:
+   {
+     "profile_id": "vex-prime",
+     "profile_version": "1.0",
+     "source_service": "VEX PRIME",
+     "pushed_at": "<iso timestamp>",
+     "definition_hash": "<sha256, see item 2>",
+     "fields": [
+       {"id": "vex.account_id", "question": "I",
+        "label": "Your VEX account",
+        "shape": "text",
+        "value": "acc_jonathan_m_watson"}
+     ],
+     "prefill": {"accountable_party": "..."},
+     "context": [{"label": "...", "value": "..."}]
+   }
+   A live server-to-server push endpoint is NOT in
+   this commission; the bundle format is the
+   contract, the carrier can change later.
+
+2. VALIDATION — before anything renders:
+   - definition_hash must equal the SHA-256 of the
+     canonical JSON of the fields array: objects
+     reduced to {id, label, question, shape},
+     sorted by id, keys sorted, compact separators.
+     Mismatch: refuse the whole bundle.
+   - Each field: id must start with the platform
+     prefix derived from profile_id ("vex-prime" ->
+     "vex."); question must be one of I–VI (a field
+     claiming VII or no question is refused); shape
+     must be one the service renders (text, email,
+     number, choice, url, hash). A failing field is
+     refused individually: name + reason collected
+     into a refusal list, shown on screen and
+     copyable (it is the message back to the
+     platform). Valid fields still load.
+   - If the bundle itself is malformed or the hash
+     fails: plain notice — "The platform layer could
+     not be loaded: <reason>. Your declaration
+     continues without it." Core-only proceeds. A
+     platform layer must never block a declaration.
+
+3. RENDERING — the layer is visibly the platform's:
+   - Loaded state shows in the header: the source
+     chip (handshake icon rules unchanged) plus
+     "<SOURCE_SERVICE> layer · v<version>".
+   - Add lists gain their own group per panel:
+     "Added by VEX PRIME" (source_service verbatim),
+     fields badged with the source chip.
+   - Pushed values arrive prefilled in their fields,
+     marked "from VEX PRIME — check before it
+     binds". A platform field binds only if the
+     declarant keeps/accepts it like any answer;
+     it can be edited, declined explicitly, or left
+     for the sweep like any added field.
+   - prefill values land in the canonical fields
+     they name, marked the same way, confirmable.
+   - context lines render on their panels labelled
+     "From VEX PRIME — not part of this
+     declaration." Context never binds, never
+     enters the record, never appears in the PDF
+     at all.
+
+4. BINDING THE LAYER — platform fields bind through
+   the kernel library's profile mechanism under
+   their namespaced ids. The bound record gains a
+   profile block: {profile_id, profile_version,
+   definition_hash, pushed_at, source_service}.
+   Core-only records are unchanged (no empty block).
+   Stripping every namespaced field plus the block
+   must leave the plain core record.
+   Review: platform answers read back under their
+   own heading, "From VEX PRIME:", never inside the
+   declarant's I–VII sentences. The sweep lists
+   unadopted platform fields under their own
+   heading too.
+   Agreement PDF: gains the section "Platform
+   layer — supplied by VEX PRIME" listing adopted
+   platform fields + values, after the fingerprints
+   and before the appendix. Core-only PDFs are
+   unchanged.
+
+5. FIXTURE for acceptance (a valid bundle):
+   profile_id "vex-prime", version "1.0",
+   source_service "VEX PRIME", fields:
+   - vex.account_id (I, text, "Your VEX account")
+     value "acc_jonathan_m_watson"
+   - vex.channel_endpoint (I, text, "Where do
+     agents fetch this channel?") value
+     "https://vex.example/mcp/machine-speed-economics"
+   - vex.platform_escalation (VI, email, "VEX's own
+     escalation contact for this channel") value
+     "support@vex.example"
+   definition_hash for exactly these definitions,
+   by the item-2 method:
+   dbba28ca200166de5b44279600d672b5f36de9f9e77203
+   12af53f0092173d075
+   prefill: accountable_party "Jonathan Watson",
+   escalation_contact "jonmwatson@gmail.com".
+   context: one line — "Channel objects: 269".
+
+NOT IN THIS COMMISSION
+- No authoring or storage of profiles here (that
+  lives in VEX PRIME — separate commission).
+- No live push endpoint; no accounts; no change to
+  core panels' behaviour without a bundle.
+- Kernel library byte-identical; checksum fence
+  b80d0c7b…e1427cbb stands.
+
+ACCEPTANCE
+1. Fixture walk: load the bundle (carrier b), chips
+   + layer group visible; adopt both I fields,
+   sweep the VI field at Review under the platform
+   heading; bind; the record shows the profile
+   block and the two vex.* fields; PDF shows the
+   platform section; the strip test — remove vex.*
+   + block and the core record verifies as before.
+2. Refusal walk: a bundle with (i) a field claiming
+   question VII, (ii) a field with no question,
+   (iii) a field id without the vex. prefix — all
+   three refused BY NAME with reasons, valid fields
+   load, declaration completes.
+3. Bad-hash walk: fixture with one character of the
+   definition_hash changed — plain fallback notice,
+   core-only bind succeeds.
+4. No-bundle walk: identical to today, core-only,
+   Kernel PASS, no platform UI anywhere.
+5. Suites + typecheck green; diff = ack list;
+   NOT-DONE list as declared gaps.

@@ -10,9 +10,9 @@ import { EXPECTED_CHECKSUM } from "../src/binding";
 
 export default async function runKernelContracts() {
   const workspace = path.resolve(process.cwd(), "../..");
-  const archive = path.join(workspace, "attached_assets/kernel-512-source-1.3.1_1793889453614.zip");
+  const archive = path.join(workspace, "attached_assets/kernel-512-source-1.3.2_1794679331731.zip");
   const archiveHash = createHash("sha256").update(await readFile(archive)).digest("hex");
-  assert.equal(archiveHash, "ce42824abc62f723c85e20ae25440822ad82b8075821bd8120f6006f02fe1ae8");
+  assert.equal(archiveHash, "f3013d1eef529eafd9687e9951383b08d9568c430fe0ef08fd7a74196ae7cad5");
   const files = ["package.json", "tsconfig.json", "README.library.md",
     "scripts/source-integrity.mjs", "integrity/SHA256SUMS", ...[
     "index", "schema", "types", "canonical", "checks", "commit-gate", "bind",
@@ -24,13 +24,14 @@ export default async function runKernelContracts() {
     assert.deepEqual(imported, archived, `Byte mismatch: ${file}`);
   }
   const integrity = await verifyKernelIntegrity();
-  assert.equal(KERNEL_VERSION, "512-kernel/1.3.1");
+  assert.equal(KERNEL_VERSION, "512-kernel/1.3.2");
+  assert.equal(EXPECTED_CHECKSUM, "188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7");
   assert.equal(integrity.ok, true);
   assert.equal(integrity.computed, EXPECTED_CHECKSUM);
   const sourceIntegrity = execFileSync("node", ["scripts/source-integrity.mjs", "verify"], {
     cwd: path.join(workspace, "lib/kernel-512"), encoding: "utf8",
   }).trim();
-  assert.match(sourceIntegrity, /OK — 11 files, 116557 bytes, all hashes match/);
+  assert.match(sourceIntegrity, /OK — 11 files, 116898 bytes, all hashes match/);
   // The release ZIP contains the library only. Extract the original foundation
   // suite and helpers, then amend only its legacy scenarios in the temporary
   // test copy. The archived sources and imported release are never modified.
@@ -84,7 +85,7 @@ export default async function runKernelContracts() {
     assert.equal(result.assertions, 64);
     return { status: "PASS", importedFilesByteIdentical: files.length, foundationAssertions: result.assertions,
       kernelVersion: KERNEL_VERSION, kernelChecksum: integrity.computed, archiveSha256: archiveHash, sourceIntegrity,
-      source: "Original foundation archive with the two authorized legacy scenarios amended in its temporary test copy, run against byte-identical imported 1.3.1 library" };
+      source: "Original foundation archive with the two authorized legacy scenarios amended in its temporary test copy, run against byte-identical imported 1.3.2 library" };
   } finally {
     await server.close();
     await rm(temp, { recursive: true, force: true });

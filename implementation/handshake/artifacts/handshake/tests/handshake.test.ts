@@ -28,7 +28,7 @@ export function consent(d: Draft): Draft {
 export default async function runHandshakeTests() {
   let checks = 0;
   const check = (condition: unknown, description: string) => { assert.ok(condition, description); checks++; };
-  check(CORE_FIELDS.length === 39 && FIELDS.length === 38, "39 canonical slots, relocated human contact, 38 menu entries");
+  check(CORE_FIELDS.length === 39 && FIELDS.length === 39, "39 canonical slots; carried human contact has its own editable home");
   check(FIELDS.filter(f => f.core).length === 10, "10 core fields");
   check(JSON.stringify(["I", "II", "III", "IV", "V", "VI"].map(p => addableForPanel(p as any).length)) === "[13,4,2,2,3,4]", "Exact add menus");
   check(sweepIds(createDraft()).length === 28 && Object.keys(createDraft().answers).length === 0, "No hidden initial answers");

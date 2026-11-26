@@ -7,7 +7,7 @@ import {
 import { answerFor, bindingIssues, depthLabel, isSweepConfirmed, type Draft, type BoundDeclaration } from "./declaration";
 import { MIRRORED_CONTACT } from "./field-menu";
 
-export const EXPECTED_CHECKSUM = "6a644a7cd3e279efe4c77627b5c2bf381c5e3ce11f1341a6f67292265d104834";
+export const EXPECTED_CHECKSUM = "188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7";
 export async function checkIntegrity(): Promise<{ ok: boolean; computed: string }> {
   const result = await verifyKernelIntegrity();
   return { ok: result.ok && result.computed === EXPECTED_CHECKSUM, computed: result.computed };
@@ -31,7 +31,7 @@ export async function bindDeclaration(d: Draft, history: BoundDeclaration[]): Pr
   const sweepSet = new Set(d.sweep!.ids);
   const fields: DraftField[] = CORE_FIELDS.map(def => {
     if (sweepSet.has(def.id)) return { id: def.id, state: "declared_null", value: null };
-    const answer = answerFor(d, def.id === MIRRORED_CONTACT ? "escalation_contact" : def.id);
+    const answer = answerFor(d, def.id === MIRRORED_CONTACT && !d.answers[MIRRORED_CONTACT] ? "escalation_contact" : def.id);
     if (!answer) throw new Error(`No answer or explicit decline for canonical field ${def.id}.`);
     return { id: def.id, state: answer.state === "declined" ? "declared_null" : "declared_value",
       value: answer.state === "declined" ? null : answer.value,

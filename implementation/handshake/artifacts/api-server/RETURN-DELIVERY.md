@@ -1,3 +1,56 @@
+# Pre-launch PRIME registration (2026-11-11)
+
+The active registration is in `src/lib/platform-registration.ts` only:
+origin `https://vex-prime.replit.app`, launch key id `vex-prime-launch-1`,
+and public-key check fingerprint `fae468320252f9fd`. The corrected public key's
+decoded 32 bytes independently reproduce that fingerprint.
+
+Startup and all launch, launch-backed completion, delivery-command and signed
+status verifications resolve this registration before running the existing
+Ed25519 verifiers. Configured `VEX_PRIME_RETURN_ORIGIN` and
+`VEX_PRIME_LAUNCH_PUBLIC_KEY` are optional claims, not a second authority:
+agreement is accepted; disagreement refuses with 503 and names the field,
+both origins or both fingerprints. Even explicitly empty conflicting pins refuse.
+No configuration is changed or overwritten by verification.
+
+The address-only fetch-and-check implementation below is parked intact and
+bypassed while registration stands; `VEX_PRIME_URL` does not cause a fetch.
+When a second platform adopts the service, changing `registeredPrimeTrust` in
+the registration module to return `undefined` restores the general path.
+No HTTP endpoint or environment switch can unlock the pre-launch registration.
+
+The full delivery regression test uses Node's test-only module mocking with an
+ephemeral platform key; production builds contain no such override. Real
+registered-key wrong-signature rejection is tested separately without mocking.
+An ephemeral successful sign/verify test is not evidence of a genuine
+PRIME-signed envelope accepted against the registered public key.
+
+# Parked address-only PRIME connection (2026-11-10)
+
+`VEX_PRIME_URL` is the operator-configured HTTPS platform base address. When set,
+startup fetches its `/api/platform/identity`; every launch, launch-backed
+completion, delivery-command and signed status verification fetches again before
+running the existing Ed25519 verifier. Fetches have a five-second timeout, a
+32-KiB response limit, no redirects, and no identity cache.
+
+The page must report a provisioned raw Ed25519 public key, key id
+`vex-prime-launch-1`, canonical HTTPS origin, and matching fingerprint (first 16
+lowercase hex characters of SHA-256 over decoded key bytes). Its origin must also
+match the configured address's origin. Configuration is never rewritten.
+
+If set, `VEX_PRIME_RETURN_ORIGIN` must match the fetched origin exactly and
+`VEX_PRIME_LAUNCH_PUBLIC_KEY` must match the fetched key bytes. Origin refusals
+name the field and both values; key refusals name the field and both fingerprints,
+not raw keys. Mismatch, unreachable identity, malformed identity or absent key
+refuses verification with 503. Startup logs a plain warning and continues serving
+the local service; a later verification always retries the check and cannot
+proceed on a previously fetched key. No return-key provisioning behavior changes.
+
+With `VEX_PRIME_URL` unset, the existing configured origin/key pair follows the
+unchanged synchronous verifier. No new network dependency is imposed on that
+legacy path. A URL alone can obtain the identity evidence; configuring additional
+pins constrains that evidence rather than allowing a fetched page to replace them.
+
 # Signed, command-gated return — workspace implementation
 
 Nothing in this implementation publishes the service or arms production provisioning.
@@ -10,7 +63,7 @@ at commit 3819e4e3. No build or runtime step fetches that repository document.
 `GET /api/handshake/identity` needs no authentication and is served with
 `Cache-Control: no-store`. It exposes only public material:
 `service_display_name`, `base_url`, `base_url_state`, `return_key_id`,
-`key_state`, `public_key`, `public_key_format`, `fingerprint`,
+`key_state`, `public_key`, `public_key_format`, `fingerprint`, `fingerprint_words`,
 `fingerprint_format`, `kernel_version`, `kernel_pin`.
 
 Set `HANDSHAKE_PUBLIC_BASE_URL` to this service's verified HTTPS base URL in
@@ -28,6 +81,18 @@ fingerprint null. Invalid/wrong-algorithm private key: key_state invalid,
 public_key and fingerprint null. Kernel version and pin come from the imported
 library; this endpoint does not replace or assert a new integrity check.
 
+`fingerprint_words` is an ordered six-string array, or null when no valid key
+is available. Convert the existing 8-byte hex fingerprint to a big-endian integer,
+shift left two bits, and read six 11-bit indices from most significant to least,
+using the verbatim official BIP-39 English wordlist embedded in assets. It is a
+public-key comparison aid, not a wallet mnemonic or private recovery phrase.
+The zero-key vector is `66687aadf862bd77`:
+`grid duck problem valid cloth romance`.
+
+An explicit `Accept: text/html` selects the read-only human identity page with
+large words and hex. JSON remains the default for machines, including `*/*`.
+Both variants are no-store and vary by Accept. The endpoint does not provision.
+
 Exactly one PRIME origin and launch public key are trusted, supplied through
 `VEX_PRIME_RETURN_ORIGIN` and `VEX_PRIME_LAUNCH_PUBLIC_KEY` on the server.
 Launch, command and status verification read configuration on each call.
@@ -43,7 +108,9 @@ onboarding belongs to PRIME. The people authorized to set this service's
 deployment configuration and restart it constitute its operator boundary.
 
 Startup reads `HANDSHAKE_PROVISION_RETURN_KEY` from server configuration only.
-Only the exact value `arm` AND absence of an existing key permit generation.
+If no key exists, absence of the variable OR the exact value `arm` permits
+generation. An explicitly set non-`arm` value pauses provisioning until `arm`
+is set or the variable is removed. This supersedes the earlier arm-first ruling.
 The Ed25519 pair is generated in server memory; its private PKCS#8 PEM, public
 half and fingerprint are committed directly to this app's PostgreSQL
 `handshake_return_keys` table. Private bytes never pass through chat, a person,
@@ -51,7 +118,8 @@ a request/response, an output file, or a settings form. Identity and signing use
 the same loaded private-key object after commit, before the app/outbox starts.
 No provisioning route, page, API call, account system, or startup DDL exists.
 
-With no key and no arm, identity remains not_provisioned and signing refuses 503.
+With no key and an explicit non-`arm` fallback value, identity remains
+not_provisioned and signing refuses 503.
 An existing row makes arm permanently inert; second startup reports
 `already_provisioned`, never replaces or rewrites it. A PostgreSQL transaction
 advisory lock serializes even simultaneous no-row startups. Corrupt key metadata,
@@ -69,9 +137,9 @@ access/backups accordingly. The generated key is not part of Git or deployments'
 static output. Removing/rotating it is outside this mechanism and commission.
 
 Operator production act (NOT performed here): ensure the additive table is applied
-through the normal publish/schema process, set HANDSHAKE_PROVISION_RETURN_KEY=arm
-in production server configuration and restart. Confirm the public identity, then
-remove the flag and restart. Never paste a private key. Configure the verified
+through the normal publish/schema process. Startup automatically creates a key
+if none exists and the fallback variable is absent; no arming ritual is needed.
+Never paste a private key. Configure the verified
 base URL, exchange only public material with PRIME, confirm the fingerprint and
 perform genuine acceptance. Workspace provisioning is not production provisioning.
 
@@ -215,13 +283,17 @@ Claims handoff_id, return_destination, aud=512-handshake, iat, exp=iat+1800, jti
 Signature, time and destination origin/path checks precede registration/completion.
 The existing operator_paste marker is never treated as a URL.
 
-## Required configuration — production operator step, not completed here
+## Service configuration — publishing remains the operator's act
 
 Use the workspace's secure Secrets/configuration tools, never browser code/chat:
-- HANDSHAKE_PROVISION_RETURN_KEY: exact `arm`, only for first startup provisioning.
+- HANDSHAKE_PROVISION_RETURN_KEY: optional developer fallback; absent allows automatic
+  first startup provisioning, explicit non-`arm` waits, exact `arm` allows it.
 - HANDSHAKE_PUBLIC_BASE_URL: this service's verified HTTPS public base URL.
-- VEX_PRIME_LAUNCH_PUBLIC_KEY: PRIME's raw 32-byte Ed25519 public key, base64url.
-- VEX_PRIME_RETURN_ORIGIN: exact trusted HTTPS origin of PRIME, no endpoint path.
+- VEX_PRIME_LAUNCH_PUBLIC_KEY: optional existing claim; must agree with the
+  pre-launch registration. Do not ask the operator to type a fresh key.
+- VEX_PRIME_RETURN_ORIGIN: optional existing claim; must exactly agree with the
+  pre-launch registration.
+- VEX_PRIME_URL: retained for the parked address-only path, bypassed pre-launch.
 
 PRIME must be configured with this service's raw 32-byte Ed25519 public key,
 base64url, trusted under `512-handshake-return-1`, and this service's actual base

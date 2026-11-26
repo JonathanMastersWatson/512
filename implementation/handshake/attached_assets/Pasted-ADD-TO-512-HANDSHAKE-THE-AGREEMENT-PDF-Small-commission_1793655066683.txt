@@ -1,0 +1,69 @@
+ADD TO 512-HANDSHAKE — THE AGREEMENT PDF
+Small commission. Build only this.
+
+ACK GATE (short form): reply with what you will
+build, the exact files, and what you will not touch
+(kernel library, record shape, binding flow). Then
+wait for my GO.
+
+WHAT IT IS
+A bound declaration is currently a screen. Parties
+need a copy they can hold: a PDF of the agreement,
+with its hashes, identical for both sides, that a
+holder can verify with nothing but the PDF itself.
+
+SCOPE
+1. On the bind result, and on every record in Bound
+   History, one button: "Download agreement (PDF)".
+2. The PDF is generated in the browser from the
+   bound record. Its contents, in order:
+   - Title: "512 Agreement", declarant name,
+     declaration version, bound date/time.
+   - The offer and the accountable party (Q1 values).
+   - "The answers, read back": I–VII as plain
+     sentences, generated from the record exactly
+     as the Review read-back generates them.
+   - "What was not stated": every declined field,
+     named — the sweep declines included, listed
+     in full.
+   - "Fingerprints": terms SHA-256 + terms version,
+     the declaration (record) SHA-256, the kernel
+     checksum, and the witnessing state in words
+     (witnessed + receipt reference, or
+     "Unwitnessed — local record only").
+   - "How to check this copy": two plain sentences
+     saying the appendix prints the canonical
+     payload exactly as hashed and anyone can
+     recompute and compare.
+   - Appendix: the FULL canonical payload, mono-
+     spaced, complete — the same payload string the
+     bind result already displays.
+3. Filename: 512-agreement-<declarant-slug>-v<N>-
+   <first 8 of record hash>.pdf
+4. The PDF is a rendering of the record, never an
+   input to it: generating or regenerating it
+   changes nothing, is available for every bound
+   version (superseded included), and the same
+   record always produces the same content.
+
+NOT IN THIS COMMISSION
+- No counterparty delivery or portal: the declarant
+  downloads and sends it by their own channel.
+- The PDF carries no hash of itself (a file cannot
+  contain its own fingerprint). The fingerprints
+  inside are the record's and the terms'.
+- No kernel, schema, or binding changes. No new
+  bound fields.
+
+ACCEPTANCE
+1. Download the PDF from the acceptance walk's
+   bound v1 AND from its superseded record after
+   the v2 growth bind — both render, correctly
+   labelled by version.
+2. Extract the appendix payload text from the v1
+   PDF, recompute its SHA-256, and show it equals
+   the record hash printed in the same PDF.
+3. Screenshots of page 1 and the appendix page.
+4. Suites + typecheck green; diff limited to the
+   ack's files; a NOT-DONE list naming the gaps
+   above as declared.

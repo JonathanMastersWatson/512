@@ -23,6 +23,12 @@ export interface HandshakeIdentity {
   public_key_format: HandshakeIdentityPublicKeyFormat;
   /** @nullable */
   fingerprint: string | null;
+  /**
+     * @minItems 6
+     * @maxItems 6
+     * @nullable
+     */
+  fingerprint_words: string[] | null;
   fingerprint_format: HandshakeIdentityFingerprintFormat;
   kernel_version: string;
   kernel_pin: string;

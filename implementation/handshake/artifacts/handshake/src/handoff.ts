@@ -1,7 +1,7 @@
 import type { BoundDeclaration } from "./declaration";
 import type { HandshakeStatus } from "@workspace/api-client-react";
 
-export type Delivery = { token: string; id?: string; envelope?: string; demo?: boolean };
+export type Delivery = { token: string; id?: string; handoff?: string; demo?: boolean };
 const KEY = "512-handshake-deliveries-v1";
 const LAUNCH = "512-handshake-launch-v1";
 export function newCapability() {
@@ -24,28 +24,45 @@ async function request(path: string, data?: unknown, token?: string): Promise<Ha
   if (!response.ok) throw new Error(body.error ?? `Handshake service returned HTTP ${response.status}.`);
   return body;
 }
-export async function prepareLaunch() {
-  const params = new URLSearchParams(location.search), envelope = params.get("launch_envelope");
-  if (!envelope) return;
-  const previous = JSON.parse(sessionStorage.getItem(LAUNCH) ?? "null") as Delivery | null;
-  const d: Delivery = previous?.envelope === envelope ? previous : { token: newCapability(), envelope };
-  // Persist before the request so an interrupted response can be retried idempotently.
-  sessionStorage.setItem(LAUNCH, JSON.stringify(d));
-  const result = await request("launch", { launch_envelope: envelope, access_token: d.token });
-  sessionStorage.setItem(LAUNCH, JSON.stringify({ ...d, id: result.delivery_id }));
-  return result;
+let pickup: { handoff: string; promise: Promise<{ handoff_id: string; delivery_id: string; answers: Record<string, string> } | undefined> } | undefined;
+export function prepareLaunch() {
+  const handoff = new URLSearchParams(location.search).get("handoff");
+  if (!handoff) return Promise.resolve(undefined);
+  if (pickup?.handoff === handoff) return pickup.promise; // StrictMode shares one exchange.
+  const token = new URLSearchParams((location.hash ?? "").replace(/^#/, "")).get("pickup_token");
+  // Remove capabilities before any async work; they never become query parameters.
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  const promise = pickupLaunch(handoff, token);
+  pickup = { handoff, promise };
+  return promise;
+}
+async function pickupLaunch(handoff: string, token: string | null) {
+  if (!token) {
+    const saved = JSON.parse(sessionStorage.getItem(LAUNCH) ?? "null") as Delivery | null;
+    if (saved?.handoff === handoff) return undefined; // Reload uses locally edited draft, not another pickup.
+    throw new Error("No carried answers arrived.");
+  }
+  // A new pickup must not inherit an earlier session's answers or consent.
+  const response = await fetch(`/api/handshake/handoffs/${encodeURIComponent(handoff)}/pickup`, {
+    method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pickup_token: token }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error ?? "Verified launch unavailable.");
+  sessionStorage.setItem(LAUNCH, JSON.stringify({ token: result.access_token, handoff, id: result.delivery_id }));
+  return result as { handoff_id: string; delivery_id: string; answers: Record<string, string> };
 }
 export async function completeBound(bound: BoundDeclaration, history: BoundDeclaration[], standalone = false) {
   let d = deliveryFor(bound.record.record_hash);
   if (!d) {
     const launched = !standalone && JSON.parse(sessionStorage.getItem(LAUNCH) ?? "null") as Delivery | null;
     // Only a launch actually present on this URL can authorize the current completion.
-    const envelope = new URLSearchParams(location.search).get("launch_envelope");
-    d = launched && envelope === launched.envelope ? launched : { token: newCapability(), ...(standalone ? { demo: true } : {}) };
+    const handoff = new URLSearchParams(location.search).get("handoff");
+    d = launched && handoff && handoff === launched.handoff ? launched : { token: newCapability(), ...(standalone ? { demo: true } : {}) };
     save(bound.record.record_hash, d);
   }
   const result = await request("completions", {
-    access_token: d.token, ...(d.envelope ? { launch_envelope: d.envelope } : {}),
+    access_token: d.token, ...(d.handoff ? { handoff_id: d.handoff } : {}),
     snapshot: { record: bound.record, history: history.map(b => b.record),
       terms: { door: bound.terms.door, text: bound.terms.confirmedText ?? bound.terms.text } },
   });

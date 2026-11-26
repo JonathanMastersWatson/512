@@ -1,0 +1,5 @@
+- [Schema PRIME authority](schema-prime-authority.md) — use the authoritative release and verify its published pin; never fork or edit the schema here.
+- [Constitution and demo hierarchy](constitution-demo-hierarchy.md) — the seven constraints are the constitution; presets are a discreet sales tool beneath them.
+- [Optional defaults and frictionless Bind](explicit-answer-choices.md) — optional details default to decline; Bind has no long list or separate decline step.
+- [VEX return authority](vex-return-authority.md) — automatic return is required; real consent stays with the operator, and return work never authorizes kernel/guard pin changes.
+- [Agreement template authority](agreement-template-authority.md) — fixed verbatim rendering; operator permits demo promotion with legal review deferred; witnessed v0.3 refuses; filed artifacts stay immutable.

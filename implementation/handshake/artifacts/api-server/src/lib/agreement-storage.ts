@@ -34,3 +34,21 @@ export async function readArtifact(a: Artifact): Promise<Buffer> {
     throw new DeliveryError(409, "Stored artifact integrity failed.");
   return bytes;
 }
+export type StoredTerms = { terms_id: string; objectPath: string; sha256: string; bytes: number };
+export async function storeGeneratedTerms(terms_id: string, bytes: Buffer): Promise<StoredTerms> {
+  const objectPath = `${process.env.PRIVATE_OBJECT_DIR ?? ""}/terms/${terms_id}`;
+  await file(objectPath).save(bytes, {
+    resumable: false, preconditionOpts: { ifGenerationMatch: 0 },
+    metadata: { contentType: "text/plain; charset=utf-8", cacheControl: "private, no-store" },
+  });
+  return { terms_id, objectPath, sha256: digest(bytes), bytes: bytes.length };
+}
+export async function readGeneratedTerms(terms: StoredTerms): Promise<Buffer> {
+  const [bytes] = await file(terms.objectPath).download();
+  if (bytes.length !== terms.bytes || digest(bytes) !== terms.sha256)
+    throw new DeliveryError(409, "Stored generated terms integrity failed.");
+  return bytes;
+}
+export async function discardUnboundGeneratedTerms(terms: StoredTerms) {
+  await file(terms.objectPath).delete({ ignoreNotFound: true });
+}

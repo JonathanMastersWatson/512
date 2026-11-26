@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "512 Handshake"
+description = "A simple seven-question governance declaration with explicit Review decline sweep, byte-identical 512 kernel, exact terms fingerprints, and versioned local binding records."
+version = "1.0.0"
+id = "artifacts/handshake"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22982
+
+[services.development]
+run = "pnpm --filter @workspace/handshake run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/handshake", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/handshake/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22982"
+BASE_PATH = "/"

@@ -2,15 +2,22 @@ import { Router, type IRouter, type Request } from "express";
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
 import { RegisterHandshakeLaunchBody, CompleteHandshakeBody, CommandHandshakeDeliveryBody, GetHandshakeHandoffStatusResponse, GetHandshakeIdentityResponse } from "@workspace/api-zod";
-import { digest, DeliveryError, uuid, handoffIdentifier, verifyLaunch, verifyDeliveryCommand, verifyHandoffStatus, type Launch } from "../lib/handoff-auth";
-import { generateDocuments, validateSnapshot, type Snapshot } from "../lib/agreement-documents";
-import { readArtifact, storeArtifact, type Artifact } from "../lib/agreement-storage";
+import { digest, DeliveryError, uuid, handoffIdentifier, type Launch } from "../lib/handoff-auth";
+import { verifyLaunchWithIdentity as verifyLaunch, verifyDeliveryCommandWithIdentity as verifyDeliveryCommand,
+  verifyHandoffStatusWithIdentity as verifyHandoffStatus } from "../lib/prime-identity";
+import { validateSnapshot, type Snapshot } from "../lib/agreement-documents";
+import { generateOfRecordDocuments } from "../lib/agreement-template-registry";
+import { readArtifact, storeArtifact, readGeneratedTerms, type StoredTerms, type Artifact } from "../lib/agreement-storage";
 import { returnBody, deliver, BACKOFF } from "../lib/return-delivery";
 import { logger } from "../lib/logger";
 import { serviceIdentity } from "../lib/service-identity";
+import { renderIdentityPage } from "../lib/identity-page";
+import { ReceiveHandshakeLaunchBody, ResolveHandshakeLaunchBody, ResolveHandshakeLaunchResponse,
+  ReceiveHandshakeLaunchResponse } from "@workspace/api-zod";
+import { receiveLaunch, resolveLaunch, validateCarriedAnswers } from "../lib/launch-receipt";
 
 type Metadata = {
-  launch?: Launch; artifacts?: Artifact[]; body?: string; boundAt?: string;
+  launch?: Launch; launchEnvelope?: string; artifacts?: Artifact[]; body?: string; boundAt?: string;
   message?: string; attempts?: number; signatureVerified?: boolean;
   deliveryCommand?: { jti: string; accepted_at: string };
 };
@@ -20,9 +27,27 @@ type Row = {
   next_attempt: Date | null; lease_until: Date | null;
 };
 const router: IRouter = Router();
-router.get("/handshake/identity", (_req, res): void => {
+router.get("/handshake/terms/:terms_id", async (req, res): Promise<void> => {
+  const termsId = uuid.parse(req.params.terms_id);
+  const result = await pool.query<{ record_hash: string | null; metadata: { generatedTerms: StoredTerms } }>(
+    "SELECT record_hash,metadata FROM handshake_deliveries WHERE metadata->'generatedTerms'->>'terms_id'=$1", [termsId]);
+  const terms = result.rows[0]?.metadata.generatedTerms;
+  if (!terms) throw new DeliveryError(404, "Generated terms not found.");
+  const bytes = await readGeneratedTerms(terms);
+  res.set({ "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff",
+    "Cache-Control": result.rows[0].record_hash ? "public, max-age=31536000, immutable" : "no-store" }).send(bytes);
+});
+router.get("/handshake/identity", (req, res): void => {
   res.setHeader("Cache-Control", "no-store");
-  res.json(GetHandshakeIdentityResponse.parse(serviceIdentity()));
+  res.vary("Accept");
+  const identity = serviceIdentity();
+  if (req.accepts(["json", "html"]) === "html") {
+    res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.type("html").send(renderIdentityPage(identity));
+  } else {
+    res.json(GetHandshakeIdentityResponse.parse(identity));
+  }
 });
 const tokenHash = (token: string) => digest(token);
 function auth(req: Request, row: Row) {
@@ -53,9 +78,21 @@ async function rowBy(id: string) {
   return result.rows[0];
 }
 
+router.post("/handshake/handoffs/:handoff_id/launch", async (req, res): Promise<void> => {
+  const input = ReceiveHandshakeLaunchBody.parse(req.body);
+  res.status(202).set("Cache-Control", "no-store").json(ReceiveHandshakeLaunchResponse.parse(
+    await receiveLaunch(handoffIdentifier.parse(req.params.handoff_id), input.launch_envelope)));
+});
+router.post("/handshake/handoffs/:handoff_id/pickup", async (req, res): Promise<void> => {
+  const input = ResolveHandshakeLaunchBody.parse(req.body);
+  res.set("Cache-Control", "no-store").json(ResolveHandshakeLaunchResponse.parse(
+    await resolveLaunch(handoffIdentifier.parse(req.params.handoff_id), input.pickup_token)));
+});
+
 router.post("/handshake/launch", async (req, res): Promise<void> => {
   const input = RegisterHandshakeLaunchBody.parse(req.body);
-  const launch = verifyLaunch(input.launch_envelope);
+  const launch = await verifyLaunch(input.launch_envelope);
+  validateCarriedAnswers(launch.answers ?? {});
   const hash = tokenHash(input.access_token);
   const result = await pool.query<Row>(`
     INSERT INTO handshake_deliveries (id,handoff_id,launch_jti,access_hash,state,metadata)
@@ -75,8 +112,19 @@ router.post("/handshake/completions", async (req, res): Promise<void> => {
   await validateSnapshot(snapshot);
   const hash = tokenHash(input.access_token);
   let row: Row;
-  if (input.launch_envelope) {
-    const launch = verifyLaunch(input.launch_envelope);
+  if (input.handoff_id) {
+    const found = (await pool.query<Row>("SELECT * FROM handshake_deliveries WHERE handoff_id=$1", [input.handoff_id])).rows[0];
+    if (!found?.metadata.launch || found.access_hash !== hash || input.launch_envelope)
+      throw new DeliveryError(401, "Completion capability does not match this launch.");
+    if (!found.metadata.launchEnvelope) throw new DeliveryError(401, "Verified launch is unavailable.");
+    await verifyLaunch(found.metadata.launchEnvelope);
+    if (Date.parse(snapshot.record.bound_at) < found.metadata.launch.iat * 1000 - 30000)
+      throw new DeliveryError(422, "Bind predates this launch.");
+    row = found;
+    if (row.record_hash && row.record_hash !== snapshot.record.record_hash)
+      throw new DeliveryError(409, "A different result cannot overwrite this handoff.");
+  } else if (input.launch_envelope) {
+    const launch = await verifyLaunch(input.launch_envelope);
     const found = (await pool.query<Row>("SELECT * FROM handshake_deliveries WHERE handoff_id=$1", [launch.handoff_id])).rows[0];
     if (!found || found.access_hash !== hash || found.launch_jti !== launch.jti
       || found.metadata.launch?.return_destination !== launch.return_destination)
@@ -104,7 +152,7 @@ router.post("/handshake/completions", async (req, res): Promise<void> => {
     [row.id, snapshot.record.record_hash, JSON.stringify({ boundAt: snapshot.record.bound_at })]);
   if (!claimed.rowCount) { res.json(status(await rowBy(row.id))); return; }
   try {
-    const documents = await generateDocuments(snapshot);
+    const documents = await generateOfRecordDocuments(snapshot);
     const artifacts = [
       await storeArtifact("pdf", documents.pdf),
       await storeArtifact("json", documents.json),
@@ -129,7 +177,7 @@ router.get("/handshake/deliveries/:id", async (req, res): Promise<void> => {
 });
 router.get("/handshake/handoffs/:handoff_id/status", async (req, res): Promise<void> => {
   const handoffId = handoffIdentifier.parse(req.params.handoff_id);
-  verifyHandoffStatus(req.get("X-VEX-Status-Envelope") ?? "", handoffId, req.get("Origin"));
+  await verifyHandoffStatus(req.get("X-VEX-Status-Envelope") ?? "", handoffId, req.get("Origin"));
   // Deliberately SELECT only: no replay reservation, lease, send, or window transition.
   const row = (await pool.query<Row>("SELECT * FROM handshake_deliveries WHERE handoff_id=$1", [handoffId])).rows[0];
   if (!row) throw new DeliveryError(404, "Status handoff not found.");
@@ -143,7 +191,7 @@ router.post("/handshake/handoffs/:handoff_id/delivery-command", async (req, res)
   try {
     const handoffId = handoffIdentifier.parse(req.params.handoff_id);
     const input = CommandHandshakeDeliveryBody.parse(req.body);
-    const command = verifyDeliveryCommand(input.command_envelope, handoffId, req.get("Origin"));
+    const command = await verifyDeliveryCommand(input.command_envelope, handoffId, req.get("Origin"));
     const found = (await pool.query<Row>("SELECT * FROM handshake_deliveries WHERE handoff_id=$1", [handoffId])).rows[0];
     if (!found) throw new DeliveryError(404, "Command handoff not found.");
     withinWindow(found);

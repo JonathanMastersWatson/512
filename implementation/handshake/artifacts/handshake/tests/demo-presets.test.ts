@@ -7,6 +7,7 @@ import { confirmSweep, bindingIssues, type BoundDeclaration } from "../src/decla
 import { bindDeclaration } from "../src/binding";
 import { fieldById } from "../src/field-menu";
 import testHandoff from "./handoff.test";
+import testLaunchAnswers from "./launch-answers.test";
 
 export default async function testDemoPresets() {
   let assertions = 0;
@@ -60,5 +61,5 @@ export default async function testDemoPresets() {
   }
   await assert.rejects(() => primeValidator(schema + " "), /hash mismatch/);
   assertions++;
-  return { status: "PASS", assertions, presets: results, handoff: await testHandoff() };
+  return { status: "PASS", assertions, presets: results, handoff: await testHandoff(), launchAnswers: testLaunchAnswers() };
 }

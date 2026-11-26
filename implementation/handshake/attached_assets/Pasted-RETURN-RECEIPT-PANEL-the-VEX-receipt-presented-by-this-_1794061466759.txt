@@ -1,0 +1,74 @@
+RETURN RECEIPT PANEL — the VEX receipt,
+presented by this app. Acknowledgment
+gate first: restate scope, files you will
+change, files you will not touch (kernel
+release files, integrity pins, the record
+shape). Stop on conflict. No publish.
+
+Problem this fixes: the VEX side files a
+pasted receipt of exactly these values —
+declaration_hash, terms_hash, bound_at,
+worksheet_ref, kernel_checksum (plus
+pinned_kernel_version, which its guard
+also stores). Today an operator must dig
+them out of screens and exports under
+other names, and worksheet_ref does not
+exist here at all.
+
+Build: on the post-bind screen AND on
+every bound record opened from Bound
+History, a panel titled "Return receipt —
+for VEX" presenting these values, read
+from the bound record itself (no
+recomputation, no new stored fields —
+this is a presentation mapping over the
+record, exactly as declaration_hash is a
+presentation mapping of record_hash):
+
+- declaration_hash      ← record_hash
+- terms_hash            ← the record's
+                          onboarding terms_hash
+- bound_at              ← bound_at
+- worksheet_ref         ← worksheet_checksum,
+                          captioned in the panel
+                          as "the worksheet's
+                          SHA-256 fingerprint"
+                          (operator ruling:
+                          the fingerprint IS the
+                          reference to the exact
+                          worksheet). Read the
+                          value from the record /
+                          app state — never
+                          hardcode the literal.
+- kernel_checksum       ← kernel_checksum
+- pinned_kernel_version ← kernel_version
+
+Each value individually copyable, plus one
+"Copy receipt" control copying all six as
+labelled lines (name: value), ready to
+paste into VEX. Bound records only —
+unbound/failed preset reports do not get
+this panel.
+
+Acceptance, in preview:
+- Bind a fresh core-only record: the panel
+  shows all six values; check each against
+  that record's machine .json export
+  (declaration_hash == record_hash;
+  kernel_checksum == 6a644a7cd3e279efe4
+  c77627b5c2bf381c5e3ce11f1341a6f6729226
+  5d104834; pinned_kernel_version ==
+  512-kernel/1.3.1; worksheet_ref ==
+  worksheet_checksum 6219b02cdf0f4c09b01
+  f6d52d0c465c0f78c507a1ce0ae599979a54741
+  f2a171).
+- Copy-all output contains exactly those
+  six values under those names.
+- Re-open the record from Bound History
+  after a fresh page load: panel present,
+  values identical.
+- Existing suites still pass (foundation
+  64, service 42, demo/export 72, model
+  acceptance), typecheck + build pass.
+- State plainly: published or not (must
+  be not).

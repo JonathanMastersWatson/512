@@ -15,10 +15,10 @@ import {
 } from "./terms";
 import { bindDeclaration, verifyDeclaration, checkIntegrity } from "./binding";
 import { loadState, saveState, type StoredState } from "./storage";
-import { DemoControls } from "./components/DemoControls";
 import { ReturnReceipt } from "./components/ReturnReceipt";
 import { ReturnDeliveryStatus } from "./components/ReturnDeliveryStatus";
 import { completeBound, prepareLaunch } from "./handoff";
+import { draftFromLaunch, NO_CARRIED_ANSWERS } from "./launch-answers";
 import type { HandshakeStatus } from "@workspace/api-client-react";
 import { createDemoDraft, DEMO_PRESETS, type DemoId } from "./demo-presets";
 import { createAgreementExports, downloadExport } from "./agreement-export";
@@ -65,15 +65,36 @@ export default function App() {
   const [helperSource, setHelperSource] = useState("");
   const [demoId, setDemoId] = useState<DemoId | null>(null);
   const [launchState, setLaunchState] = useState<"loading" | "ready" | "failed">(
-    new URLSearchParams(location.search).has("launch_envelope") ? "loading" : "ready");
+    new URLSearchParams(location.search).has("handoff") ? "loading" : "ready");
+  const [launchMessage, setLaunchMessage] = useState("");
   const [deliveries, setDeliveries] = useState<Record<string, HandshakeStatus>>({});
   const realWorkspace = useRef<StoredState>(boot.state);
   const demoWorkspaces = useRef<Partial<Record<DemoId, StoredState>>>({});
 
   useEffect(() => {
     let live = true;
-    prepareLaunch().then(() => { if (live) setLaunchState("ready"); }).catch(e => {
-      if (live) { setLaunchState("failed"); setError(`VEX launch refused: ${e.message}`); }
+    prepareLaunch().then(result => {
+      if (!live) return;
+      if (result) {
+        const carried = draftFromLaunch(result.answers);
+        setDraft({ ...carried.draft, launchInitialized: true });
+        setRecords([]); setSelectedHash(null);
+        setView("form");
+        setLaunchMessage([
+          Object.keys(carried.draft.answers).length ? "" : NO_CARRIED_ANSWERS,
+          carried.unmapped.length ? `No independent menu field for: ${carried.unmapped.join(", ")}. Not applied.` : "",
+        ].filter(Boolean).join(" "));
+      } else if (new URLSearchParams(location.search).has("handoff") && !boot.state.draft.launchInitialized) {
+        setDraft({ ...draftFromLaunch({}).draft, launchInitialized: true });
+        setLaunchMessage(NO_CARRIED_ANSWERS);
+      }
+      setLaunchState("ready");
+    }).catch(() => {
+      if (live) {
+        setDraft({ ...draftFromLaunch({}).draft, launchInitialized: true });
+        setRecords([]); setSelectedHash(null); setView("form");
+        setLaunchState("ready"); setLaunchMessage(NO_CARRIED_ANSWERS);
+      }
     });
     return () => { live = false; };
   }, []);
@@ -297,7 +318,9 @@ export default function App() {
         <div className="field-head">
           <div>
             <div className="field-label">{f.core ? f.label : question}</div>
-            <div className="field-id">{f.id}</div>
+            {a?.source === "vex-prime" && <div className="sub" data-testid={`carried-${f.id}`}>
+              {a.value === a.carriedValue ? "Carried from VEX PRIME" : "Edited here · originally carried from VEX PRIME"}
+            </div>}
           </div>
           <div className="row">
             {!f.core && draft.added.includes(f.id) && <span className="tag added">ADDED DETAIL</span>}
@@ -318,7 +341,9 @@ export default function App() {
           Decline to answer is the default. It is recorded only when you consent and bind. Your other answers are unchanged.
           {" "}You can choose “Provide an answer” to change your choice.
         </p>}
-        {f.id === "escalation_contact" && <div className="meta"><span>This email also supplies the canonical <span className="mono">{MIRRORED_CONTACT}</span>.</span></div>}
+        {f.id === "escalation_contact" && <div className="meta"><span>{draft.answers[MIRRORED_CONTACT]
+          ? "The accountable party contact is stated separately."
+          : "This email also supplies the accountable party contact."}</span></div>}
         {(f.core || providing) && issues.length > 0 && <div className="issue" data-testid={`issue-${f.id}`}>{issues[0]}</div>}
       </div>
     );
@@ -465,7 +490,6 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand"><img src={`${import.meta.env.BASE_URL}handshake.png`} width={56} height={56} alt="Handshake" />512 Handshake <small>LOCAL DECLARATION</small></div>
-        <div className="depthrow header-depth">{view === "record" && selected ? selected.depth : depthLabel(draft)}</div>
         <div className="spacer" />
         {integrity.status === "loading" ? <span className="badge" data-testid="status-integrity">Checking kernel…</span>
           : integrity.status === "pass" ? <span className="badge pass" data-testid="status-integrity">Kernel PASS</span>
@@ -503,6 +527,7 @@ export default function App() {
 
         <main className="main">
           {integrity.status === "loading" && <div className="card"><div className="skel" /><div className="skel" style={{ width: 260, marginTop: 10 }} /></div>}
+          {launchMessage && <div className="notice" role="status" data-testid="launch-answers-message">{launchMessage}</div>}
           {error && <div className="notice stop" data-testid="text-error">{error}</div>}
           <fieldset className="lock" disabled={locked}>
             {view === "record" && selected ? renderRecord(selected) : <>
@@ -512,7 +537,7 @@ export default function App() {
               {panel === "IV" ? renderTerms() : panel === "VII" ? renderReview() : fieldsForPanel(panel, draft.added).map(renderField)}
               {panel !== "VII" && addableForPanel(panel).some(f => !draft.added.includes(f.id)) && (
                 <details className="addable" data-testid="optional-details">
-                  <summary className="btn ghost" data-testid="button-add-detail">Optional details · Decline to answer by default</summary>
+                  <summary className="btn ghost" data-testid="button-add-detail">More detail — voluntary. Declining is fine. Declaring more makes your agreement prove more.</summary>
                   <p className="sub">Only open these if you want to provide more detail. Leaving them declined is fine.</p>
                   {addableForPanel(panel).filter(f => !draft.added.includes(f.id)).map(renderField)}
                 </details>
@@ -528,7 +553,6 @@ export default function App() {
         <aside className="aside">
           <h4>Canonical invariants</h4>
           <ol>{CANONICAL_INVARIANTS.map(i => <li key={i}>{i}</li>)}</ol>
-          <DemoControls active={demoId} busy={busy || locked} onSelect={selectDemo} onExit={leaveDemo} />
         </aside>
       </div>
     </div>

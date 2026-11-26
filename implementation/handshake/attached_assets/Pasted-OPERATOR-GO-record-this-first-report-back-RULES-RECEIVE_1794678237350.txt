@@ -1,0 +1,72 @@
+OPERATOR GO — record this first: report back
+"RULES RECEIVED" plus any line you cannot
+follow, before changing code.
+
+Build the receiving end of carried answers.
+The operator has ruled: answers he already
+gave in VEX PRIME travel to this service
+inside the signed launch, server-to-server.
+The browser address will carry ONLY
+?handoff=<id> — no envelope, no prefills,
+no personal data in the address ever again.
+
+1. LAUNCH CONTRACT: the launch envelope may
+now carry one extra claim, "answers": an
+object keyed by canonical field ids from
+your own schema. Any id inside answers that
+your schema does not recognise refuses the
+WHOLE launch, all-or-nothing, with a plain
+error. Values are validated against your
+schema exactly as hand-entered values are.
+Every existing claim and check is unchanged.
+
+2. NEW ENDPOINT: POST
+/api/handshake/handoffs/{handoff_id}/launch
+with body {launch_envelope: <compact JWS>}.
+Verify the signature and claims exactly as
+the browser launch is verified today (same
+trust: the hard-coded VEX PRIME registration).
+On success, store the verified launch and
+its answers under the handoff id, and answer
+202. On any verification failure, store
+nothing and refuse.
+
+3. THE PAGE: opened with ?handoff=<id>, it
+collects the stored launch by that reference
+(one-shot access token, as today) and opens
+with every carried field already filled.
+Each carried value is labelled
+"Carried from VEX PRIME" and stays editable.
+Nothing is ever pre-agreed: per-item
+agreement and consent stay blank for the
+human, always. If verification of the stored
+launch fails, the page opens blank with one
+plain line saying the carried answers were
+refused — never a partial fill.
+
+4. RETIRE the address path: the page no
+longer reads launch_envelope, prefill_name,
+prefill_email, prefill_entity_type,
+account_id or return_url from the address.
+Answers arrive ONLY server-to-server.
+
+5. ENTITY TYPE: add "Individual" to the
+allowed values of entity.legal_type
+(operator's ruling — his account type must
+be recordable as what it is).
+
+6. UNCHANGED: exit_notice stays the fixed
+preset the operator confirms at bind; the
+mirror escalation_contact ->
+entity.human_contact stays as built; the
+kernel, the pin, the return leg, the
+delivery command — untouched.
+
+ACCEPTANCE: a genuine signed launch carrying
+answers opens the page filled and labelled;
+a tampered envelope stores nothing and the
+page opens blank with the plain line; an
+unknown field id refuses the whole launch;
+your full suite held against its baseline.
+Report the endpoint live in your workspace
+with the test evidence. Publish NOTHING.

@@ -1,0 +1,63 @@
+STATUS AND GAPS — 512-HANDSHAKE. REPORT ONLY.
+
+Fix nothing, change nothing, build nothing in
+this pass. Answer every item with values and
+evidence, not adjectives. Where you have not
+verified something, write UNVERIFIED. Where an
+item is blocked, name the blocker and whose
+move it is.
+
+1. KERNEL. Which kernel library version is
+   imported in this project right now? State the
+   checksum this project's own integrity check
+   computes for it, the exact value, and where
+   you read it. Is the imported library
+   byte-identical to the 1.3.0 release
+   (12 files, 116,362 bytes measured) — and if
+   you have not compared it, say so.
+
+2. DEPLOYED STATE. What does the published
+   service at 512-handshake.replit.app currently
+   report — Kernel PASS or STOP — and at which
+   checksum? State whether the 1.3.0 import has
+   been published yet, and if the deployed
+   acceptance (deployed service reporting
+   b851d459c8f115a34f11db81914bd004058508b3917e3c72a85da8903822d370
+   through its own check) has run, is awaiting
+   the operator's publish, or has not started.
+   Do not claim a deployed result from a local
+   or preview run.
+
+3. INTAKE COMMISSION (platform layer /
+   vex-prime registration). State its exact
+   stage: acknowledged against the RESOLUTION
+   (definitions by release, values by push),
+   awaiting operator GO, in build, or complete.
+   If you are still stopped at the original
+   item-4 STOP, say so plainly.
+
+4. AGREEMENT PDF COMMISSION. State its exact
+   stage: acknowledged, awaiting operator GO,
+   in build, or complete. If complete, name the
+   evidence (a produced PDF whose appendix
+   payload recomputes to its record hash).
+
+5. PANEL III. Does the Q3 core answer currently
+   render as a one-tap preset card that lands as
+   ANSWERED when selected — or as a text box
+   still flagged "needs an answer"? Report what
+   is live, nothing more.
+
+6. GAPS. List everything NOT DONE in this
+   service, one line each: the item, and what
+   it is waiting on — operator GO, operator
+   publish, another commission, or a named
+   fault. Include anything you know is unproven
+   (tests not run, paths not walked) under its
+   own heading: UNPROVEN.
+
+7. YOUR NEXT MOVES. List, in order, the exact
+   actions you will take once the operator gives
+   the word, and the exact actions only the
+   operator can take. No other text after this
+   list. Stop.

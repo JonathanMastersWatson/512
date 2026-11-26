@@ -2,7 +2,7 @@ import { hashCanonical } from "./canonical";
 import { WORKSHEET_MANIFEST } from "./schema";
 
 export const WORKSHEET_CHECKSUM =
-  "6219b02cdf0f4c09b01f6d52d0c465c0f78c507a1ce0ae599979a54741f2a171";
+  "64e9fd950c1645e968872c7f0b55a8421aa66c3daaea48793439616b8166ee02";
 
 export async function computeWorksheetChecksum(): Promise<string> {
   return hashCanonical(WORKSHEET_MANIFEST);

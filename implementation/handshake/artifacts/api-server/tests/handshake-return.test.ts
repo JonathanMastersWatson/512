@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
 import { readFile, mkdtemp, cp, writeFile } from "node:fs/promises";
@@ -10,6 +10,7 @@ import { serviceIdentity } from "../src/lib/service-identity";
 import { generateDocuments, type Snapshot } from "../src/lib/agreement-documents";
 import { returnBody, deliver, BACKOFF } from "../src/lib/return-delivery";
 import { storeArtifact, readArtifact } from "../src/lib/agreement-storage";
+import { adoptingPlatform, PlatformRegistrationConflict } from "../src/lib/platform-registration";
 
 const keys = generateKeyPairSync("ed25519"), attacker = generateKeyPairSync("ed25519");
 const publicRaw = keys.publicKey.export({ format: "jwk" }).x!;
@@ -45,8 +46,8 @@ test("identity reports absent persistent key and base URL honestly", () => confi
   assert.equal(identity.fingerprint, null);
   assert.equal(identity.base_url, null);
   assert.equal(identity.base_url_state, "not_configured");
-  assert.equal(identity.kernel_version, "512-kernel/1.3.1");
-  assert.equal(identity.kernel_pin, "6a644a7cd3e279efe4c77627b5c2bf381c5e3ce11f1341a6f67292265d104834");
+  assert.equal(identity.kernel_version, "512-kernel/1.3.2");
+  assert.equal(identity.kernel_pin, "188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7");
 }));
 test("identity serves only persistent key public material and reproducible fingerprint", () => configured({
   HANDSHAKE_RETURN_PRIVATE_KEY: keys.privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
@@ -317,12 +318,21 @@ test("tampered record cannot generate artifacts", async () => {
   await assert.rejects(generateDocuments({ ...s, record: { ...s.record, bound_at: new Date(0).toISOString() } }, await assetDir()), /validation/);
 });
 
-test("HTTP completion, launch replay, outbox, callback retrieval, reload and conflict sabotage", async () => {
+test("HTTP completion, launch replay, outbox, callback retrieval, reload and conflict sabotage", async (t) => {
   // This is a synthetic PRIME receiver, NOT the actual VEX guard or genuine operator run.
   // Private keys exist only in this test process and are never printed or persisted.
   process.env.VEX_PRIME_LAUNCH_PUBLIC_KEY = publicRaw;
   process.env.VEX_PRIME_RETURN_ORIGIN = origin;
   process.env.HANDSHAKE_RETURN_PRIVATE_KEY = keys.privateKey.export({ format: "pem", type: "pkcs8" }).toString();
+  // Only this isolated test worker substitutes an ephemeral registration.
+  // No environment flag or HTTP request can unlock/change production registration.
+  // Actual registered-key rejection is tested separately without this module mock.
+  const registration = mock.module("../src/lib/platform-registration.ts", {
+    namedExports: {
+      adoptingPlatform, PlatformRegistrationConflict,
+      registeredPrimeTrust: () => ({ key: publicRaw, origin }),
+    },
+  });
   const { default: app } = await import("../src/app");
   const { pumpDeliveries } = await import("../src/routes/handshake");
   const { pool } = await import("@workspace/db");
@@ -385,7 +395,126 @@ test("HTTP completion, launch replay, outbox, callback retrieval, reload and con
     return Response.json({ status: "filed", handoff_id: handoff, delivery_id: body.delivery_id });
   };
   globalThis.fetch = async (url, init) => String(url).startsWith(origin) ? receiver(url, init) : nativeFetch(url, init);
+  const serverLaunchIds: string[] = [];
   try {
+    const serverHandoff = randomUUID();
+    serverLaunchIds.push(serverHandoff);
+    const serverClaims = { ...claims, handoff_id: serverHandoff, jti: randomUUID(),
+      return_destination: `${origin}/api/vex/worksheet/handoffs/${serverHandoff}/return`,
+      answers: { accountable_party: "Synthetic carried operator", escalation_contact: "carried@example.org",
+        "entity.human_contact": "other@example.org", "terms.version": "v1" } };
+    const serverEnvelope = launch(serverClaims);
+    let reference = "", completionToken = "";
+    const launchPath = `handoffs/${serverHandoff}/launch`, pickupPath = `handoffs/${serverHandoff}/pickup`;
+    await t.test("signed server launch stores answers and only the hash of its ten-minute pickup", async () => {
+      const result = await api(launchPath, { launch_envelope: serverEnvelope });
+      assert.equal(result.code, 202);
+      reference = result.body.pickup_token;
+      assert.match(reference, /^[A-Za-z0-9_-]{43}$/);
+      assert.deepEqual(Object.keys(result.body), ["pickup_token"]);
+      const stored = (await pool.query("SELECT * FROM handshake_deliveries WHERE handoff_id=$1", [serverHandoff])).rows[0];
+      assert.deepEqual(stored.metadata.launch.answers, serverClaims.answers);
+      assert.equal(stored.metadata.pickup.hash, digest(reference));
+      assert.ok(stored.metadata.pickup.expires > Date.now() + 590000);
+      assert.ok(!JSON.stringify(stored).includes(reference));
+    });
+    await t.test("single-use pickup retrieves answers and a distinct completion capability", async () => {
+      assert.equal((await api(pickupPath, { pickup_token: Buffer.alloc(32, 99).toString("base64url") })).code, 401);
+      assert.equal((await api(`handoffs/wrong/pickup`, { pickup_token: reference })).code, 401);
+      const result = await api(pickupPath, { pickup_token: reference });
+      assert.equal(result.code, 200);
+      assert.deepEqual(result.body.answers, serverClaims.answers);
+      assert.equal(result.body.handoff_id, serverHandoff);
+      assert.equal(result.body.launch_envelope, undefined);
+      completionToken = result.body.access_token;
+      assert.notEqual(completionToken, reference);
+      assert.equal((await api(pickupPath, { pickup_token: reference })).code, 401);
+    });
+    await t.test("server-launch replay cannot mint a second pickup", async () => {
+      assert.equal((await api(launchPath, { launch_envelope: serverEnvelope })).code, 409);
+    });
+    await t.test("changed signed answers cannot overwrite an existing handoff", async () => {
+      const changed = await api(launchPath, { launch_envelope: launch({
+        ...serverClaims, answers: { accountable_party: "Changed" },
+      }) });
+      assert.equal(changed.code, 409);
+      assert.deepEqual((await pool.query("SELECT metadata FROM handshake_deliveries WHERE handoff_id=$1", [serverHandoff])).rows[0].metadata.launch.answers, serverClaims.answers);
+    });
+    await t.test("tampered launch registers nothing and unknown reference reveals nothing", async () => {
+      const tamperedId = randomUUID();
+      serverLaunchIds.push(tamperedId);
+      const bad = launch({ ...serverClaims, handoff_id: tamperedId,
+        return_destination: `${origin}/api/vex/worksheet/handoffs/${tamperedId}/return`,
+      }, attacker.privateKey);
+      assert.equal((await api(`handoffs/${tamperedId}/launch`, { launch_envelope: bad })).code, 401);
+      assert.equal((await pool.query("SELECT id FROM handshake_deliveries WHERE handoff_id=$1", [tamperedId])).rowCount, 0);
+      const parts = serverEnvelope.split(".");
+      parts[1] = Buffer.from(JSON.stringify({ ...serverClaims, answers: { accountable_party: "Tampered" } })).toString("base64url");
+      assert.equal((await api(launchPath, { launch_envelope: parts.join(".") })).code, 401);
+      assert.equal((await api(`handoffs/wrong/launch`, { launch_envelope: serverEnvelope })).code, 401);
+    });
+    await t.test("signed launch without answers retrieves an empty object", async () => {
+      const id = randomUUID();
+      serverLaunchIds.push(id);
+      const result = await api(`handoffs/${id}/launch`, { launch_envelope: launch({
+        ...claims, handoff_id: id, jti: randomUUID(), return_destination: `${origin}/api/vex/worksheet/handoffs/${id}/return`,
+      }) });
+      assert.equal(result.code, 202);
+      assert.deepEqual((await api(`handoffs/${id}/pickup`, { pickup_token: result.body.pickup_token })).body.answers, {});
+    });
+    await t.test("reference-bound completion preserves hold-at-bind and blocks capability substitution", async () => {
+      const s = await fixture();
+      const refused = await api("completions", { access_token: access, handoff_id: serverHandoff, snapshot: s });
+      assert.equal(refused.code, 401);
+      const complete = await api("completions", { access_token: completionToken, handoff_id: serverHandoff, snapshot: s });
+      assert.equal(complete.code, 200);
+      assert.equal(complete.body.handoff_id, serverHandoff);
+      assert.equal(complete.body.state, "awaiting_delivery_command");
+      assert.equal(complete.body.artifacts.length, 2);
+      const row = (await pool.query("SELECT metadata,next_attempt FROM handshake_deliveries WHERE handoff_id=$1", [serverHandoff])).rows[0];
+      assert.equal(row.metadata.deliveryCommand, undefined);
+      assert.equal(row.next_attempt, null);
+    });
+    await t.test("unknown ids and invalid values refuse the whole signed launch without a row", async () => {
+      for (const answers of [
+        { accountable_party: "Valid", unknown_id: "No home" },
+        JSON.parse('{"__proto__":"No home"}'),
+        { escalation_contact: "not an email" }, { access: "Everyone" },
+        { "entity.legal_type": "Unknown entity" }, { accountable_party: "A".repeat(81) },
+      ]) {
+        const id = randomUUID(); serverLaunchIds.push(id);
+        const result = await api(`handoffs/${id}/launch`, { launch_envelope: launch({
+          ...claims, handoff_id: id, jti: randomUUID(), answers,
+          return_destination: `${origin}/api/vex/worksheet/handoffs/${id}/return`,
+        }) });
+        assert.equal(result.code, 422);
+        assert.match(result.body.error, /carried answer/);
+        assert.equal((await pool.query("SELECT id FROM handshake_deliveries WHERE handoff_id=$1", [id])).rowCount, 0);
+      }
+    });
+    await t.test("expired pickup refuses without exposing answers; concurrent pickup has one winner", async () => {
+      for (const expired of [true, false]) {
+        const id = randomUUID(); serverLaunchIds.push(id);
+        const result = await api(`handoffs/${id}/launch`, { launch_envelope: launch({
+          ...claims, handoff_id: id, jti: randomUUID(), answers: { accountable_party: "Private" },
+          return_destination: `${origin}/api/vex/worksheet/handoffs/${id}/return`,
+        }) });
+        if (expired) await pool.query(`UPDATE handshake_deliveries SET metadata=jsonb_set(metadata,'{pickup,expires}','0') WHERE handoff_id=$1`, [id]);
+        const responses = await Promise.all([1, 2].map(() => api(`handoffs/${id}/pickup`, { pickup_token: result.body.pickup_token })));
+        assert.deepEqual(responses.map(r => r.code).sort(), expired ? [401, 401] : [200, 401]);
+        for (const refused of responses.filter(r => r.code !== 200)) assert.equal(refused.body.answers, undefined);
+      }
+    });
+    await t.test("handoff id alone and retired partial launch routes expose no answers", async () => {
+      const noToken = await api(pickupPath, {});
+      assert.equal(noToken.code, 400);
+      assert.equal(noToken.body.answers, undefined);
+      for (const path of ["launches", "launches/resolve"]) {
+        const response = await nativeFetch(`${base}/${path}`, { method: "POST",
+          headers: { "Content-Type": "application/json" }, body: "{}" });
+        assert.equal(response.status, 404);
+      }
+    });
     assert.equal((await api("launch", { launch_envelope: launch(claims, attacker.privateKey), access_token: access })).code, 401);
     const registered = await api("launch", { launch_envelope: launch(), access_token: access });
     assert.equal(registered.code, 200);
@@ -558,6 +687,8 @@ test("HTTP completion, launch replay, outbox, callback retrieval, reload and con
       },
       exactRepeat: "already_filed; fileCount=1", genuineVexGuard: "NOT RUN" }));
   } finally {
+    if (serverLaunchIds.length) await pool.query("DELETE FROM handshake_deliveries WHERE handoff_id=ANY($1::text[])", [serverLaunchIds]);
+    registration.restore();
     globalThis.fetch = nativeFetch;
     await new Promise<void>(resolve => server.close(() => resolve()));
     await pool.end();

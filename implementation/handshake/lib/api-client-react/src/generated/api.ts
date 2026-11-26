@@ -20,13 +20,16 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  HandshakeCarriedAnswers,
   HandshakeCommandInput,
   HandshakeCompletionInput,
   HandshakeHandoffStatus,
   HandshakeIdentity,
   HandshakeLaunchInput,
+  HandshakeLaunchReference,
   HandshakeStatus,
-  HealthStatus
+  HealthStatus,
+  SignedHandshakeLaunch
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -67,9 +70,9 @@ export const getGetHandshakeIdentityUrl = () => {
 /**
  * Public service identity. No authentication. No private key or PRIME trust configuration is exposed.
  */
-export const getHandshakeIdentity = async ( options?: Parameters<typeof customFetch>[1]): Promise<HandshakeIdentity> => {
+export const getHandshakeIdentity = async ( options?: Parameters<typeof customFetch>[1]): Promise<HandshakeIdentity | string> => {
 
-  return customFetch<HandshakeIdentity>(getGetHandshakeIdentityUrl(),
+  return customFetch<HandshakeIdentity | string>(getGetHandshakeIdentityUrl(),
   {
     ...options,
     method: 'GET'
@@ -288,6 +291,243 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getCommandHandshakeDeliveryMutationOptions(options));
+    }
+
+export const getGetGeneratedHandshakeTermsUrl = (termsId: string,) => {
+
+
+
+
+  return `/api/handshake/terms/${termsId}`
+}
+
+export const getGeneratedHandshakeTerms = async (termsId: string, options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+
+  return customFetch<string>(getGetGeneratedHandshakeTermsUrl(termsId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGeneratedHandshakeTermsQueryKey = (termsId: string,) => {
+    return [
+    `/api/handshake/terms/${termsId}`
+    ] as const;
+    }
+
+
+export const getGetGeneratedHandshakeTermsQueryOptions = <TData = Awaited<ReturnType<typeof getGeneratedHandshakeTerms>>, TError = ErrorType<void>>(termsId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGeneratedHandshakeTerms>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGeneratedHandshakeTermsQueryKey(termsId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGeneratedHandshakeTerms>>> = ({ signal }) => getGeneratedHandshakeTerms(termsId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: termsId !== null && termsId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGeneratedHandshakeTerms>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGeneratedHandshakeTermsQueryResult = NonNullable<Awaited<ReturnType<typeof getGeneratedHandshakeTerms>>>
+export type GetGeneratedHandshakeTermsQueryError = ErrorType<void>
+
+
+
+export function useGetGeneratedHandshakeTerms<TData = Awaited<ReturnType<typeof getGeneratedHandshakeTerms>>, TError = ErrorType<void>>(
+ termsId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGeneratedHandshakeTerms>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGeneratedHandshakeTermsQueryOptions(termsId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReceiveHandshakeLaunchUrl = (handoffId: string,) => {
+
+
+
+
+  return `/api/handshake/handoffs/${handoffId}/launch`
+}
+
+export const receiveHandshakeLaunch = async (handoffId: string,
+    signedHandshakeLaunch: SignedHandshakeLaunch, options?: Parameters<typeof customFetch>[1]): Promise<HandshakeLaunchReference> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HandshakeLaunchReference>(getReceiveHandshakeLaunchUrl(handoffId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(signedHandshakeLaunch)
+  }
+);}
+
+
+
+
+
+export const getReceiveHandshakeLaunchMutationKey = () => ['receiveHandshakeLaunch'] as const;
+
+export const getReceiveHandshakeLaunchMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveHandshakeLaunch>>, TError,ReceiveHandshakeLaunchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof receiveHandshakeLaunch>>, TError,ReceiveHandshakeLaunchMutationVariables, TContext> => {
+
+const mutationKey = getReceiveHandshakeLaunchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiveHandshakeLaunch>>, ReceiveHandshakeLaunchMutationVariables> = (props) => {
+          const {handoffId,data} = props ?? {};
+
+          return  receiveHandshakeLaunch(handoffId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReceiveHandshakeLaunchMutationResult = NonNullable<Awaited<ReturnType<typeof receiveHandshakeLaunch>>>
+    export type ReceiveHandshakeLaunchMutationBody = BodyType<SignedHandshakeLaunch>
+    export type ReceiveHandshakeLaunchMutationError = ErrorType<void>
+    export type ReceiveHandshakeLaunchMutationVariables = {handoffId: string;data: BodyType<SignedHandshakeLaunch>}
+
+    export const useReceiveHandshakeLaunch = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveHandshakeLaunch>>, TError,ReceiveHandshakeLaunchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof receiveHandshakeLaunch>>,
+        TError,
+        ReceiveHandshakeLaunchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReceiveHandshakeLaunchMutationOptions(options));
+    }
+
+export const getResolveHandshakeLaunchUrl = (handoffId: string,) => {
+
+
+
+
+  return `/api/handshake/handoffs/${handoffId}/pickup`
+}
+
+export const resolveHandshakeLaunch = async (handoffId: string,
+    handshakeLaunchReference: HandshakeLaunchReference, options?: Parameters<typeof customFetch>[1]): Promise<HandshakeCarriedAnswers> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HandshakeCarriedAnswers>(getResolveHandshakeLaunchUrl(handoffId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(handshakeLaunchReference)
+  }
+);}
+
+
+
+
+
+export const getResolveHandshakeLaunchMutationKey = () => ['resolveHandshakeLaunch'] as const;
+
+export const getResolveHandshakeLaunchMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveHandshakeLaunch>>, TError,ResolveHandshakeLaunchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveHandshakeLaunch>>, TError,ResolveHandshakeLaunchMutationVariables, TContext> => {
+
+const mutationKey = getResolveHandshakeLaunchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveHandshakeLaunch>>, ResolveHandshakeLaunchMutationVariables> = (props) => {
+          const {handoffId,data} = props ?? {};
+
+          return  resolveHandshakeLaunch(handoffId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveHandshakeLaunchMutationResult = NonNullable<Awaited<ReturnType<typeof resolveHandshakeLaunch>>>
+    export type ResolveHandshakeLaunchMutationBody = BodyType<HandshakeLaunchReference>
+    export type ResolveHandshakeLaunchMutationError = ErrorType<void>
+    export type ResolveHandshakeLaunchMutationVariables = {handoffId: string;data: BodyType<HandshakeLaunchReference>}
+
+    export const useResolveHandshakeLaunch = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveHandshakeLaunch>>, TError,ResolveHandshakeLaunchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resolveHandshakeLaunch>>,
+        TError,
+        ResolveHandshakeLaunchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolveHandshakeLaunchMutationOptions(options));
     }
 
 export const getRegisterHandshakeLaunchUrl = () => {

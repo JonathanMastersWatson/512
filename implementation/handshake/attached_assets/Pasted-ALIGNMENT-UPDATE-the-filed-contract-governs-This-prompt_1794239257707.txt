@@ -1,0 +1,143 @@
+ALIGNMENT UPDATE — the filed contract governs.
+This prompt aligns your work with the regime now in
+force across both platforms. It does not replace the
+provision-once commission already sent to you; it
+frames it. Where this prompt and that commission
+appear to conflict, stop and name the conflict.
+
+ACKNOWLEDGMENT GATE — before any code:
+Restate in your own words: (1) what this prompt asks,
+(2) the exact files you expect to add or modify,
+(3) what you will not touch, (4) any conflict you see
+with work already in flight. Then wait for the GO.
+This prompt wins over your own suggestions, your
+task queue, and any earlier prose. Proposals must
+answer: does this FILL a gap or DECLARE it? Gaps are
+declared, never filled silently.
+
+1. THE CONTRACT OF RECORD
+The wire contracts between this service and VEX
+PRIME are filed in implementation/INTEGRATING.md in
+the 512 repository (JonathanMastersWatson/512),
+commit 3819e4e3 — the section "The service wire
+contracts (platform <-> declaration service)": the
+Keys part and sections 1-7, each opening with a
+short explainer. implementation/HOW-IT-WORKS.md in
+the same folder is the step-by-step walk of the
+same ground.
+- Take your copy of the Keys part and sections 1-7
+  from that file and save it locally in this
+  project, named as the contract your build and
+  tests run against.
+- COPY, DO NOT POINT: no build step and no runtime
+  behaviour may fetch or depend on the repo file.
+  Your local copy is what runs. If the repo file is
+  ever damaged, this service must not notice.
+- Where anything you received earlier — commissions,
+  prose restatements, your own build notes — differs
+  from the filed document in a field name, a value,
+  a state, or a refusal code, the filed document
+  governs. Report every such difference you find,
+  item by item; never silently follow either side.
+
+2. ONE-TIME AUDIT AGAINST THE FILED CONTRACT
+Check your current build against the filed sections
+and report each as MATCHES or DIFFERS (with the
+difference stated exactly):
+- Keys: return key id "512-handshake-return-1";
+  public keys are raw 32-byte Ed25519, base64url
+  without padding; fingerprint = first 16 lowercase
+  hex characters of SHA-256 over the DECODED public
+  key bytes, never over the encoded string.
+- S1 identity endpoint: every field, in every
+  state, exactly as filed — including null
+  public_key and fingerprint while
+  key_state = not_provisioned, and
+  Cache-Control: no-store.
+- S2 launch envelope, S3 signed return
+  (hold-at-bind; nothing is delivered at bind),
+  S4 artefact retrieval + acknowledgement,
+  S5 delivery command (202 is acceptance, NOT
+  filing; an unbound handoff returns
+  409 {"error":"Handoff is not bound yet."};
+  410 is reserved for a bound record past its
+  24-hour window), S6 bind-status read
+  (X-VEX-Status-Envelope; the truthful pre-bind
+  answer: 200, state launched, bound false).
+- S7: the browser delivery-status read is this
+  service's internal surface only. It is NOT part
+  of the platform contract; never wire
+  platform-facing behaviour to it.
+
+3. PROVISION-ONCE, UNDER THE FILED KEYS CONTRACT
+The provision-once commission already sent stands.
+This prompt adds the frame it must satisfy:
+- The mechanism exists to meet the Keys part of the
+  filed contract: the private half is generated and
+  held server-side inside this app; it is never
+  displayed, logged, returned by any endpoint, or
+  sent anywhere — the operator included. No person
+  ever touches a private key.
+- Enabled only while key_state = not_provisioned;
+  a second run is refused. Replacing a key is a
+  separate revocation act, never a silent
+  regenerate.
+- While no key exists, signing requests return 503,
+  exactly as the filed contract's key_state
+  behaviour requires.
+- If this platform cannot persist the generated key
+  across restarts, STOP and report that plainly.
+  Never substitute a weaker mechanism — no
+  ephemeral key, no operator-pasted key — on your
+  own authority.
+
+4. THE DECLARATION SURFACE
+Confirm on your bind surface: every line item of
+the agreement starts at DECLINE. Agreement exists
+only where the person personally clicked Agree, per
+line item. No pre-agreement, no auto-agreement, no
+single global consent substituting for the per-item
+acts. If your surface differs, report it as a
+DIFFERS item under section 2 — do not quietly fix
+it under this prompt.
+
+5. TRUST AND CONFIGURATION
+- PRIME's origin and launch public key
+  (vex-prime-launch-1) are read from this app's own
+  server configuration only. Never accept a key or
+  an origin supplied mid-exchange, and never
+  hardcode a counterpart value from a commission.
+- The kernel pin is reported, never adopted from
+  any endpoint or document at runtime. Current pin
+  of record: 512-kernel/1.3.1,
+  6a644a7cd3e279efe4c77627b5c2bf381c5e3ce11f1341a
+  6f67292265d104834. Do not re-pin. The 1.4.0 import
+  is a separate sequence and is NOT part of this
+  prompt.
+
+6. PROTECTED — DO NOT TOUCH
+The kernel and its pin; the six-value receipt shape
+(declaration_hash, terms_hash, bound_at,
+worksheet_ref, kernel_checksum,
+pinned_kernel_version); the hold-at-bind behaviour;
+suite baselines — Backend 58, Foundation 64,
+Service 42, Demo/export 72, Frontend 9, plus
+typecheck and both production builds must hold.
+Nothing is published under this prompt; publishing
+is the operator's act.
+
+7. REPORT BACK — evidence, not adjectives
+- Your acknowledgment (gate above).
+- Confirmation the local contract copy is saved,
+  and where.
+- The section-2 audit: MATCHES or DIFFERS per item,
+  every difference stated exactly.
+- Provision-once status under the existing
+  commission, against the section-3 frame.
+- Suite counts as run.
+- An honest NOT RUN list. In particular: the
+  genuine cross-service run with the deployed
+  PRIME remains NOT RUN until the operator
+  publishes and drives it — never report it as
+  anything else. A claim without evidence scores
+  as a fail; if you cannot answer an item, say so.
