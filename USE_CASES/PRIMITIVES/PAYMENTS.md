@@ -52,4 +52,4 @@ If a payment is disputed, systems must:
 - identify the contract or policy applied,
 - and provide a contestable path or exit.
 
-Fail-open applies to payment disputes.
+Reveal Governing Rules applies to payment disputes.

@@ -55,8 +55,8 @@ Undisclosed scoring violates adherence.
 
 ---
 
-### K6 — Transparent Denial / Human Default
-Fail-open requires:
+### K6 — Reveal Governing Rules / Human Default
+Reveal Governing Rules requires:
 - rule category disclosure,
 - rejection reason class,
 - appeal or exit path.

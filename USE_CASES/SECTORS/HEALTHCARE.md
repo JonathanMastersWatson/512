@@ -12,7 +12,7 @@ Problem:
 Life-impacting decisions with opaque logic.
 
 Kernel Constraint:
-Fail-open to rule paths.
+Reveal Governing Rules — rule paths.
 
 Outcome:
 Decisions must disclose governing logic without exposing models.

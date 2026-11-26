@@ -51,7 +51,7 @@ Here is the **512 Strategic Manifesto**, formatted in Markdown for direct inclus
 [cite_start]**The Challenge:** Security agencies claim transparency makes surveillance ineffective[cite: 523, 525].
 **The 512 Defense:**
 * [cite_start]**Silent Surveillance:** Undeclared monitoring is fraud[cite: 526].
-* [cite_start]**Fail-Open:** Disclosure of authority and category of surveillance is required, not the disclosure of specific investigations or sources[cite: 530].
+* [cite_start]**Reveal Governing Rules:** Disclosure of authority and category of surveillance is required, not the disclosure of specific investigations or sources[cite: 530].
 * **Outcome:** 512 ends *silent* surveillance. [cite_start]Authority must be acknowledged[cite: 530].
 
 ### STS-006: AI Hiring & Firing

@@ -28,7 +28,7 @@ Problem:
 Funds frozen without explanation.
 
 Kernel Constraint:
-Fail-open to governing rules.
+Reveal Governing Rules.
 
 Outcome:
 Systems must disclose rule paths and provide appeal or exit.

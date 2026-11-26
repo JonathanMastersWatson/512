@@ -55,8 +55,8 @@ Scope expansion must be disclosed.
 
 ---
 
-### K6 — Transparent Denial / Human Default
-Fail-open requires disclosure of:
+### K6 — Reveal Governing Rules / Human Default
+Reveal Governing Rules requires disclosure of:
 - identity use,
 - domain,
 - authority.

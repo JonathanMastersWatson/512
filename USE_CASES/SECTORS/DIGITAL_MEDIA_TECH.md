@@ -70,7 +70,7 @@ Problem:
 Trust is asserted without accountability.
 
 Kernel Constraint:
-Fail-open without exposing protected parties.
+Reveal Governing Rules without exposing protected parties.
 
 Outcome:
 Rule paths are disclosed without revealing source identities.

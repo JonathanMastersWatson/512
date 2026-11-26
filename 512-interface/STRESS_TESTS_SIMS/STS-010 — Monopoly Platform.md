@@ -115,15 +115,15 @@ Silent changes violate adherence.
 
 ---
 
-### K6 — Transparent Denial / Human Default
+### K6 — Reveal Governing Rules / Human Default
 
-Fail-open requires disclosure of:
+Reveal Governing Rules requires disclosure of:
 - which platform rule was invoked,
 - policy identifier or version,
 - category of violation or restriction,
 - available appeal or exit paths.
 
-Fail-open does not require disclosure of security internals or ranking algorithms.
+Reveal Governing Rules does not require disclosure of security internals or ranking algorithms.
 
 ---
 

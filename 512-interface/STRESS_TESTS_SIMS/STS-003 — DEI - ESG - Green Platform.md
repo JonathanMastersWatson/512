@@ -81,14 +81,14 @@ Criteria changes must be disclosed before application.
 
 ---
 
-### K6 — Transparent Denial / Human Default
+### K6 — Reveal Governing Rules / Human Default
 
-Fail-open requires disclosure of:
+Reveal Governing Rules requires disclosure of:
 - ideological criteria invoked,
 - scoring category applied,
 - compliance threshold crossed.
 
-Fail-open does not require disclosure of scoring models.
+Reveal Governing Rules does not require disclosure of scoring models.
 
 Result:
 Contestability without gaming.

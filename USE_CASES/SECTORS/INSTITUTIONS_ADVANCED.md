@@ -13,7 +13,7 @@ Problem:
 Automated denials without explanation.
 
 Kernel Constraint:
-Fail-open and explicit rules.
+Reveal Governing Rules and explicit rules.
 
 Outcome:
 Eligibility decisions must reference governing rules and allow appeal
