@@ -147,23 +147,27 @@ interaction — and when that set was in force?
 
 ---
 
-### Invariant 6 — Evaluation-Unavailable DENY / Transparent Denial / Human Default
-When the gate is unavailable, the infrastructure-failure handler
-produces DENY (reason: evaluation unavailable). The commit path
-remains closed. Execution does not proceed without admissibility
-being established. The cause is disclosed. Retry is permitted
-when the gate is available. The CVS sidecar records the
-unavailability period as an evidence chain gap.
+### Invariant 6 — Fail Open (transparent denial) / Reveal Governing Rules / Human Default
+When a running gate cannot complete evaluation, it returns an
+honest-null DENY naming the check that could not complete. The
+commit path remains closed. Execution does not proceed without
+admissibility being established. The reason is disclosed. Retry
+is permitted once the cause is resolved. When the gate is not
+running, it issues nothing: the commit path holds and records the
+hold with its cause named, and the CVS sidecar records the period
+as an evidence chain gap.
 
 When the gate evaluates and produces DENY, the governing rule
 is disclosed and the failed constraint is identified. When any
 adverse outcome occurs, authority returns to the human party.
 
 **What you must have ready:**
-- Infrastructure-failure handler: produces Evaluation-Unavailable
-  DENY on gate failure; commit path remains closed
-- Gap record infrastructure: CVS sidecar records the unavailability
-  period and confirms no execution proceeded
+- Gate fail-open: the gate returns an honest-null DENY when
+  evaluation cannot complete; commit path remains closed
+- Commit-path hold: when the gate is not running, the commit path
+  holds and records the hold with its cause named
+- Gap record infrastructure: CVS sidecar records periods when the
+  gate is not running and confirms no execution proceeded
 - Retry path: affected parties are informed of the DENY reason
   and can retry when the gate is available
 - Disclosure on constraint violation DENY: the failed invariant
@@ -238,8 +242,10 @@ Start in observation mode.
 
 Observation mode evaluates all seven invariants at every
 boundary crossing without blocking any execution. All results
-are recorded: ALLOW or DENY; fail-open events are recorded as
-evidence chain gaps by the witness layer. No operational disruption.
+are recorded: ALLOW or DENY, including honest-null DENYs when
+evaluation cannot complete; periods when the gate is not running
+are recorded as evidence chain gaps by the witness layer. No
+operational disruption.
 
 Observation mode surfaces three things before enforcement
 begins:
@@ -247,10 +253,11 @@ begins:
 - **Unexpected DENY results** — constraints firing on
   legitimate requests, indicating constraint definitions
   that need refinement
-- **Evaluation-Unavailable DENY events** — gate unavailability
-  or evaluation timeout producing DENY with commit path closed;
-  CVS sidecar records gap; indicates infrastructure issues to
-  resolve before enforcement
+- **Honest-null DENYs and gaps** — evaluation that could not
+  complete, recorded as DENY evidence, and periods when the gate
+  was not running, recorded as gaps; nothing is blocked in
+  observation mode; indicates infrastructure issues to resolve
+  before enforcement
 - **Coverage gaps** — execution events with no evaluation
   record, indicating missed boundaries or parallel paths
 

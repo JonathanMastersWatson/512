@@ -62,25 +62,27 @@ sequenceDiagram
 
 ---
 
-## Evaluation-Unavailable DENY — Gate Cannot Evaluate
+## Gate Fail-Open (transparent denial) — Evaluation Cannot Complete
 ```mermaid
 sequenceDiagram
     participant P as Proposing Entity
     participant G as 512 Commit Gate
-    participant F as Infrastructure-Failure Handler
     participant C as Commit Target
     participant W as CVS Sidecar
     P->>G: Submit proposal
     G->>G: Attempt constraint evaluation
-    G--xG: Gate unavailable or evaluation timeout
-    G->>F: Engage infrastructure-failure handler
-    F->>P: DENY (evaluation_unavailable, retry_permitted: true)
-    Note over F,C: Commit path remains closed — execution does not proceed
-    F-->>W: Emit deny evidence object (async)
-    F-->>W: Emit gap record (async)
-    W->>W: Record evaluation-unavailable DENY evidence
+    G--xG: Evaluation cannot complete (gate still returns)
+    G->>P: DENY (evaluation_unavailable, retry_permitted: true)
+    Note over G,C: Commit path remains closed — execution does not proceed
+    G-->>W: Emit deny evidence object (async)
+    W->>W: Record honest-null DENY evidence
+    Note over W: DENY permanently observable in evidence chain
+    Note over P,W: Dead-gate path — gate not running
+    P->>G: Submit proposal
+    G--xP: No answer (gate not running — issues nothing)
+    Note over C: Commit path holds — no ALLOW received; hold recorded, cause named (not a gate DENY)
     W->>W: Record gap record (gate_output_during_gap: deny_evaluation_unavailable)
-    Note over W: Gap and DENY permanently observable in evidence chain
+    Note over W: Gap permanently observable in evidence chain — never a governed period
 ```
 
 ---

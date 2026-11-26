@@ -83,17 +83,19 @@ I2 — Explicit consent              pass / fail
 I3 — Consent withdrawal and exit   pass / fail
 I4 — Contractual clarity           pass / fail
 I5 — No hidden rules               pass / fail
-I6 — Evaluation-Unavailable DENY   pass / fail
+I6 — Fail open (transparent den.)  pass / fail
 I7 — Immutability and binary sat.  pass / fail
 
 If all seven pass: overall result is ALLOW.
 If any fail: overall result is DENY (constraint violation), with
 the specific violated invariant identified.
-If the gate cannot complete evaluation: the infrastructure-failure
-handler produces DENY (deny_cause: evaluation_unavailable). The
-commit path remains closed. Execution does not proceed. The cause
-and retry path are disclosed. The CVS sidecar records a gap record
-documenting the unavailability period.
+If a running gate cannot complete evaluation: the gate returns an
+honest-null DENY (deny_cause: evaluation_unavailable). The commit
+path remains closed. Execution does not proceed. The reason and
+retry path are disclosed. If the gate is not running, it issues
+nothing: the commit path holds, records the hold with its cause
+named, and the CVS sidecar records a gap record documenting the
+period.
 
 **Evaluation completes in under 50μs (median) in software.**
 **Under 5μs on dedicated hardware.**
@@ -103,11 +105,13 @@ documenting the unavailability period.
 **What the witness layer sees:** a validation-result event is
 emitted after evaluation completes. This is Observation Point 2.
 It contains the overall result, per-invariant results, the spec
-hash, and evaluation duration. On evaluation-unavailable DENY
-events, a validation-result event is emitted containing the DENY
-with deny_cause: evaluation_unavailable. The CVS sidecar records
-a gap record documenting the unavailability period. No
-post-execution event is emitted — execution did not proceed.
+hash, and evaluation duration. On an honest-null DENY, a
+validation-result event is emitted containing the DENY with
+deny_cause: evaluation_unavailable; no gap record is produced — the
+DENY is a decision. When the gate is not running, no
+validation-result event exists; the CVS sidecar records a gap record
+documenting the period. In both cases no post-execution event is
+emitted — execution did not proceed.
 
 ---
 
@@ -133,34 +137,40 @@ proceed. The violated invariant identifier and deny message are
 returned. The proposing entity is informed which invariant failed
 and why.
 
-**Evaluation unavailable:** Infrastructure failure prevented
-evaluation from completing. The commit path remains closed.
-Execution does not proceed. The failure cause and retry path are
-returned. See Stage 4.1.
+**Honest null:** A running gate could not complete evaluation and
+returned DENY naming the check that could not complete. The commit
+path remains closed. Execution does not proceed. The reason and
+retry path are returned. A gate that is not running returns
+nothing; the commit path holds. See Stage 4.1.
 
 ---
 
-## Stage 4.1 — Evaluation-Unavailable DENY (Gate Cannot Evaluate)
+## Stage 4.1 — Gate Fail-Open (transparent denial) — When Evaluation Cannot Complete
 
-When the gate is unavailable or evaluation times out, the
-infrastructure-failure handler produces DENY with reason:
-evaluation unavailable. The commit path remains closed.
+When a running gate cannot complete evaluation, the gate itself
+returns DENY — an honest null. The commit path remains closed.
 
 - evaluation did not complete
-- the infrastructure-failure handler produces **DENY**
+- the gate returns **DENY** naming the check that could not complete
   (deny_cause: evaluation_unavailable)
 - the commit path remains closed — execution does not proceed
-- the DENY discloses: failure cause, timestamp, retry path
-- the witness layer records an evaluation-unavailable DENY
-  Evidence Object
-- the CVS sidecar records a **gap record** documenting the
-  unavailability period
+- the DENY discloses: reason, timestamp, retry path
+- the witness layer records an honest-null DENY Evidence Object —
+  not a gap record
 
-**DENY (evaluation unavailable) is not a constraint violation.**
+When the gate is not running, it issues nothing:
+
+- no ALLOW exists, so nothing commits
+- the commit path records the hold as its own act, cause named
+  (no ALLOW received / gate unavailable) — never labelled a gate DENY
+- the CVS sidecar records a **gap record** documenting the period —
+  a gap, never a governed period
+
+**An honest-null DENY is not a constraint violation.**
 No invariant failed. The violated invariant field is absent.
 
-**DENY (evaluation unavailable) is not permanent.** Retry is
-explicitly permitted when the gate is available.
+**An honest-null DENY is not permanent.** Retry is explicitly
+permitted once the cause is resolved.
 
 **The commit boundary holds unconditionally.** Admissibility
 requires completed evaluation. An action does not commit because
@@ -192,8 +202,8 @@ at Stage 4.
 **What the witness layer sees:** a post-execution event is emitted
 after execution completes. This is Observation Point 3. It contains
 the actual execution outcome and the actual scope of what executed.
-On evaluation-unavailable DENY: no post-execution event is emitted.
-Execution did not proceed.
+On an honest-null DENY, or when the gate is not running: no
+post-execution event is emitted. Execution did not proceed.
 
 ---
 
@@ -291,16 +301,21 @@ on ALLOW only]        │                        │                    │
 The gate does not wait for witness acknowledgement.
 Execution is never delayed by witness layer state.
 
-EVALUATION-UNAVAILABLE DENY PATH (gate unavailable or evaluation timeout):
+GATE FAIL-OPEN PATH (running gate cannot complete evaluation):
 │                     │                        │                    │
-│              GateUnavailable                  │                    │
-│              or EvalTimeout                   │                    │
-│   [infrastructure-failure handler produces DENY — commit path remains closed]
+│              EvalTimeout                      │                    │
+│              (gate still returns)             │                    │
+│   [gate returns honest-null DENY — commit path remains closed]
 │◄── DENY (evaluation_unavailable, retry_permitted: true) ──────────│
 │                     │── deny_evidence_object ─►│                  │
-│                     │── gap_record (sidecar) ──►│                 │
 │                     │   [queued locally if    │                    │
 │                     │    CVS unavailable]     │                    │
+
+DEAD-GATE PATH (gate not running — no answer reaches the caller):
+│                     │                        │                    │
+│              GateUnavailable                  │                    │
+│   [gate issues nothing — commit path holds; hold recorded, cause named]
+│                     │                [record gap_record]          │
 
 ---
 
