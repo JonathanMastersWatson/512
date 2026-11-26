@@ -206,4 +206,4 @@ Invariants cannot.
 SPEC_HASH binds meaning.
 Multi-interpreter consensus hardens the edge.
 
-Ambiguity fails open to Human Default.
+Ambiguity defaults to human choice.

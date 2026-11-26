@@ -52,11 +52,18 @@ reputation effects, legal consequences — is outside 512's scope.
 512 controls the boundary. It does not control what follows from
 a boundary decision.
 
-When the gate cannot complete evaluation, the infrastructure-failure
-handler produces DENY (reason: evaluation unavailable). The commit
-path remains closed. Execution does not proceed. The CVS sidecar
-records the unavailability period as an evidence chain gap. That
-gap record is a CVS sidecar record — it is not a gate output.
+When a running gate cannot complete evaluation, it fails open as
+transparent denial: it returns an honest-null DENY
+(deny_cause: evaluation_unavailable) that names its reason code.
+The commit path remains closed. Execution does not proceed. The
+DENY is a gate decision and is witnessed as a DENY Evidence Object
+— not as a gap.
+
+When the gate is not running, it issues nothing. With no ALLOW,
+nothing commits: the commit path holds and records the hold as its
+own act. The CVS sidecar records the period as an evidence chain
+gap. That gap record is a CVS sidecar record — it is not a gate
+output.
 
 ---
 
