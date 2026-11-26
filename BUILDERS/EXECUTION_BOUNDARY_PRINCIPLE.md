@@ -2,13 +2,13 @@
 ## Deterministic Governance at the Point of Irreversible Action — Edge-Native Edition
 
 **Jonathan M. Watson | 512 / CVS Architecture Series**
-**Version 3.0 | April 2026**
+**Version 3.1 | November 2026**
 **Classification:** Public — Institutional Readership
 **Audience:** CTOs · Regulators · Enterprise Architects · Insurers
 
 ---
 
-*Technical White Paper · 512 / CVS Architecture Series · Version 3.0*
+*Technical White Paper · 512 / CVS Architecture Series · Version 3.1*
 
 ---
 
@@ -417,6 +417,7 @@ At machine speed, governance that is not executed at the boundary is not governa
 | 512-byte / L1 cache argument introduced | Cache-resident kernel evaluates in nanoseconds, adding zero measurable overhead | Strengthened — this is the primary technical argument for the architecture; absent from V1 and V2 |
 | HITL reframed — speed problem → category error | Human-in-the-loop is not slow relative to machine execution. It is a category error | Strengthened — "category error" correctly identifies that no engineering closes the gap |
 | Traffic jam argument reframed | Fleet serialization bottleneck — not per-transaction latency | Strengthened — technically precise and immediately understood by distributed systems engineers |
+| Invariant 6 entry (V3.0 → V3.1) | Logged 2026-11-26, the date of the edit (Step 1b, PR #6). The I6 entry in *The Seven Invariants* was rewritten in place: "Continuity Behaviour… the gate produces no output; the continuity handler opens the commit path" replaced with Fail Open (transparent denial), Reveal Governing Rules, Human Default — a running gate returns an honest-null DENY; a gate that is not running issues nothing and nothing commits | Corrected — the governing reference is `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md` v3.0 |
 
 **Remaining unresolved:**
 
@@ -426,7 +427,7 @@ At machine speed, governance that is not executed at the boundary is not governa
 
 ---
 
-*The Execution Boundary Principle | Version 3.0 | April 2026*
+*The Execution Boundary Principle | Version 3.1 | November 2026*
 *Author: Jonathan M. Watson*
 *512 / CVS Architecture Series*
 *Released under CC BY 4.0 consistent with 512 repository licensing.*
