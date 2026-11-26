@@ -11,8 +11,8 @@ The seven conditions below are **runtime proxy implementations** — one per can
 invariant (K1–K7). Each proxy checks a necessary condition for the canonical invariant
 using fields available in the Proposal Object. A proxy is not the full invariant.
 
-Full invariant definitions: `512_ARCHITECTURE_v3.4.md §4`
-Full executable implementations: `512_IMPLEMENTATION_v3.3.md §3`
+Full invariant definitions: `512_ARCHITECTURE_v4.0.md §4`
+Full executable implementations: `512_IMPLEMENTATION_v3.5.md §3`
 Proxy-to-canonical mapping: `docs/512_EBI_DESIGN_v1_1.md §4`
 
 ---
@@ -57,7 +57,7 @@ honest-null DENY (gate fail-open) and DENY disclosure, not this field check. See
 *Proxies K7: The specification is immutable — adherence is binary*
 *Note: K7 is a gate-startup invariant — full enforcement is the SHA-256 hash
 verification sequence at process start, not a per-request field check. See
-`512_IMPLEMENTATION_v3.3.md §3.7`*
+`512_IMPLEMENTATION_v3.5.md §3.7`*
 
 ---
 

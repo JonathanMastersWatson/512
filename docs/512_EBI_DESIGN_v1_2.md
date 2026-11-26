@@ -3,7 +3,7 @@
 **Jonathan M. Watson | 512 / CVS Architecture**
 **Version 1.2 | June 2026**
 **Canonical Repository:** github.com/JonathanMastersWatson/512
-**Normative Authority:** `512_ARCHITECTURE_v3.4.md` · `512_IMPLEMENTATION_v3.3.md`
+**Normative Authority:** `512_ARCHITECTURE_v4.0.md` · `512_IMPLEMENTATION_v3.5.md`
 
 ---
 
@@ -11,7 +11,7 @@
 
 The **Execution Boundary Interface** (EBI) is the formal seam between an upstream caller and the 512 Commit Gate. It defines what crosses the commit boundary, in which direction, in what shape, and under what contract. It does not define what constraints are enforced — that is the Constraint Architecture layer's responsibility. It does not define how evidence is captured — that is CVS's responsibility. It defines the interface: the position, the contract, and the obligations of each party at the crossing point.
 
-This document is authoritative for developers integrating against the 512 runtime. It is a companion to `512_ARCHITECTURE_v3.4.md §3–4` and `512_IMPLEMENTATION_v3.3.md §1–4`. Rationale for why each property exists is not repeated here — engineers who need it read the architecture document first.
+This document is authoritative for developers integrating against the 512 runtime. It is a companion to `512_ARCHITECTURE_v4.0.md §3–4` and `512_IMPLEMENTATION_v3.5.md §1–4`. Rationale for why each property exists is not repeated here — engineers who need it read the architecture document first.
 
 ---
 
@@ -119,7 +119,7 @@ DENY evaluation_error
 
 The reference runtime (`evaluator.py`) implements seven proxy conditions — one per canonical invariant. Each proxy is a payment-domain approximation of the full invariant, designed to demonstrate the evaluation pattern with minimal infrastructure. A proxy checks a necessary condition for the invariant; it does not enforce the complete invariant.
 
-This section maps each runtime proxy (`inv_1` through `inv_7`) to the canonical invariant it approximates (`K1` through `K7`), states what the proxy checks, and states what a full implementation requires. The canonical invariants are defined authoritatively in `512_ARCHITECTURE_v3.4.md §4` and implemented in `512_IMPLEMENTATION_v3.3.md §3`.
+This section maps each runtime proxy (`inv_1` through `inv_7`) to the canonical invariant it approximates (`K1` through `K7`), states what the proxy checks, and states what a full implementation requires. The canonical invariants are defined authoritatively in `512_ARCHITECTURE_v4.0.md §4` and implemented in `512_IMPLEMENTATION_v3.5.md §3`.
 
 **Do not mistake the proxy for the invariant.** A production gate for Invariant 2 (consent) does not check a boolean field. It validates a cryptographic consent token, a consent type of `explicit` (not `implied`), and an expiry timestamp. The runtime's `context.consent == true` is a placeholder that demonstrates the evaluation slot, not the enforcement.
 
@@ -127,13 +127,13 @@ This section maps each runtime proxy (`inv_1` through `inv_7`) to the canonical 
 
 | Runtime ID | Runtime check | Canonical invariant | What the proxy checks | What full enforcement requires |
 |---|---|---|---|---|
-| `inv_1` | `context.identity is not None` | **K1 — No force or fraud against any human** | Identity presence — a necessary condition for attributing coercive action | Action classification (coercive/deceptive flag), transfer amount vs. authorised limit, affected party type. See `512_IMPLEMENTATION v3.3 §3.1` |
-| `inv_2` | `context.consent is True` | **K2 — Voluntary and explicit consent** | Consent boolean — stands for documented explicit prior consent | Consent token (cryptographic), consent type must be `explicit` (not `implied`), consent expiry not exceeded at evaluation time. See `512_IMPLEMENTATION v3.3 §3.2` |
-| `inv_3` | `intent.action is not None` | **K3 — Consent may be withdrawn; exit must always be possible** | Declared action presence — a precondition for any evaluation | Epoch check: token epoch must match current consent registry epoch. A stale epoch indicates withdrawal since token issuance. Withdrawal must have propagated. See `512_IMPLEMENTATION v3.3 §3.3` |
-| `inv_4` | `intent.amount <= constraints.max_amount` | **K4 — Contracts must be explicit, readable, and equally enforceable** | Amount within declared limit — enforces one boundary of a declared term | Contract machine-readable AND human-readable, both parties acknowledged, no enforcement asymmetry. See `512_IMPLEMENTATION v3.3 §3.4` |
-| `inv_5` | `context.timestamp is not None` | **K5 — No rules may be hidden or unilaterally changed** | Timestamp presence — enables sequencing of the evidence record | Active spec hash equals disclosed spec hash equals canonical hash (`7B08C024...`), disclosure acknowledged by all parties. See `512_IMPLEMENTATION v3.3 §3.5` |
+| `inv_1` | `context.identity is not None` | **K1 — No force or fraud against any human** | Identity presence — a necessary condition for attributing coercive action | Action classification (coercive/deceptive flag), transfer amount vs. authorised limit, affected party type. See `512_IMPLEMENTATION v3.5 §3.1` |
+| `inv_2` | `context.consent is True` | **K2 — Voluntary and explicit consent** | Consent boolean — stands for documented explicit prior consent | Consent token (cryptographic), consent type must be `explicit` (not `implied`), consent expiry not exceeded at evaluation time. See `512_IMPLEMENTATION v3.5 §3.2` |
+| `inv_3` | `intent.action is not None` | **K3 — Consent may be withdrawn; exit must always be possible** | Declared action presence — a precondition for any evaluation | Epoch check: token epoch must match current consent registry epoch. A stale epoch indicates withdrawal since token issuance. Withdrawal must have propagated. See `512_IMPLEMENTATION v3.5 §3.3` |
+| `inv_4` | `intent.amount <= constraints.max_amount` | **K4 — Contracts must be explicit, readable, and equally enforceable** | Amount within declared limit — enforces one boundary of a declared term | Contract machine-readable AND human-readable, both parties acknowledged, no enforcement asymmetry. See `512_IMPLEMENTATION v3.5 §3.4` |
+| `inv_5` | `context.timestamp is not None` | **K5 — No rules may be hidden or unilaterally changed** | Timestamp presence — enables sequencing of the evidence record | Active spec hash equals disclosed spec hash equals canonical hash (`7B08C024...`), disclosure acknowledged by all parties. See `512_IMPLEMENTATION v3.5 §3.5` |
 | `inv_6` | `intent.target is not None` | **K6 — Fail Open (transparent denial) / Reveal Governing Rules / Human Default** | Known target — a precondition for attributing affected party | K6 is a gate-behaviour invariant, not a per-request field check. It governs what the gate does when it *cannot* evaluate and what it must disclose when it produces DENY. The runtime proxy is a weak stand-in. Full implementation is the gate's honest-null DENY and DENY disclosure. See `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md §7, §11` and §8 of this document |
-| `inv_7` | `context.system_state == "healthy"` | **K7 — The specification is immutable; adherence is binary** | System health as an execution precondition | K7 is a startup and specification invariant, not a per-request field check. Full implementation is the hash verification sequence at gate startup: `sha256(spec) must equal 7B08C024...`. A gate that starts with hash mismatch refuses to start. See `512_IMPLEMENTATION v3.3 §3.7` |
+| `inv_7` | `context.system_state == "healthy"` | **K7 — The specification is immutable; adherence is binary** | System health as an execution precondition | K7 is a startup and specification invariant, not a per-request field check. Full implementation is the hash verification sequence at gate startup: `sha256(spec) must equal 7B08C024...`. A gate that starts with hash mismatch refuses to start. See `512_IMPLEMENTATION v3.5 §3.7` |
 
 ### 4.3 Notes on K6 and K7
 
@@ -150,13 +150,13 @@ K6 and K7 do not contribute fields to the EBI request. They constrain gate imple
 
 | Canonical ID | Statement | Architecture ref | Implementation ref |
 |---|---|---|---|
-| K1 | No agent may initiate force or fraud against any human | `512_ARCHITECTURE v3.4 §4.1` | `512_IMPLEMENTATION v3.3 §3.1` |
-| K2 | All interactions must be voluntary and based on explicit consent | `512_ARCHITECTURE v3.4 §4.2` | `512_IMPLEMENTATION v3.3 §3.2` |
-| K3 | Consent may be withdrawn — exit must always be possible | `512_ARCHITECTURE v3.4 §4.3` | `512_IMPLEMENTATION v3.3 §3.3` |
-| K4 | All contracts must be explicit, readable, and equally enforceable | `512_ARCHITECTURE v3.4 §4.4` | `512_IMPLEMENTATION v3.3 §3.4` |
-| K5 | No rules governing interaction may be hidden or unilaterally changed | `512_ARCHITECTURE v3.4 §4.5` | `512_IMPLEMENTATION v3.3 §3.5` |
-| K6 | On failure, systems must fail open, reveal governing rules, and default to human choice | `512_ARCHITECTURE v3.4 §4.6` | `512_IMPLEMENTATION v3.3 §3.6` |
-| K7 | The specification is immutable — adherence is binary | `512_ARCHITECTURE v3.4 §4.7` | `512_IMPLEMENTATION v3.3 §3.7` |
+| K1 | No agent may initiate force or fraud against any human | `512_ARCHITECTURE v4.0 §4.1` | `512_IMPLEMENTATION v3.5 §3.1` |
+| K2 | All interactions must be voluntary and based on explicit consent | `512_ARCHITECTURE v4.0 §4.2` | `512_IMPLEMENTATION v3.5 §3.2` |
+| K3 | Consent may be withdrawn — exit must always be possible | `512_ARCHITECTURE v4.0 §4.3` | `512_IMPLEMENTATION v3.5 §3.3` |
+| K4 | All contracts must be explicit, readable, and equally enforceable | `512_ARCHITECTURE v4.0 §4.4` | `512_IMPLEMENTATION v3.5 §3.4` |
+| K5 | No rules governing interaction may be hidden or unilaterally changed | `512_ARCHITECTURE v4.0 §4.5` | `512_IMPLEMENTATION v3.5 §3.5` |
+| K6 | On failure, systems must fail open, reveal governing rules, and default to human choice | `512_ARCHITECTURE v4.0 §4.6` | `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md §7, §11` |
+| K7 | The specification is immutable — adherence is binary | `512_ARCHITECTURE v4.0 §4.7` | `512_IMPLEMENTATION v3.5 §3.7` |
 
 ---
 
@@ -315,7 +315,7 @@ v
 | Caching ALLOW | Reusing a previous ALLOW for a new proposal | Each proposal is evaluated independently. | Evaluate every proposal. |
 | Executing on gate failure | Executing when the gate is unreachable, to preserve availability | Creates a path to state change without evaluation. Under v3.0 doctrine, a running gate that cannot complete evaluation returns an honest-null DENY, and a gate that is not running leaves the commit path closed. | Treat an honest-null DENY as DENY. Retry when the gate is available. |
 | Treating `evaluation_error` as retry | Retrying the identical request after `evaluation_error` | An evaluation error indicates the gate failed internally. | Treat as DENY. Escalate to operator. Retry when gate is available. |
-| Reading `inv_N` as the full invariant | Building consent logic because DENY inv_2 means "add a consent field" | The runtime proxy for K2 is `context.consent == true`. The full K2 requires a cryptographic consent token, explicit type, and expiry check. | Build against the full invariant specification in `512_IMPLEMENTATION v3.3 §3.2`. |
+| Reading `inv_N` as the full invariant | Building consent logic because DENY inv_2 means "add a consent field" | The runtime proxy for K2 is `context.consent == true`. The full K2 requires a cryptographic consent token, explicit type, and expiry check. | Build against the full invariant specification in `512_IMPLEMENTATION v3.5 §3.2`. |
 | Implementing K6/K7 as request fields | Adding `governing_rules_disclosed` or `spec_hash_verified` to the Proposal Object | K6 and K7 are gate-behaviour invariants, not request fields. | K6: implement the gate's honest-null DENY and DENY disclosure (see `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md §7, §11`). K7: implement spec hash verification at gate startup. |
 | Positioning the gate upstream | Running gate evaluation before calling the execution service, with the execution service callable directly | Pattern D — pre-check positioning. | Position the gate at the commit boundary. |
 
@@ -325,8 +325,8 @@ v
 
 ### Pre-Integration
 
-- [ ] Read `512_ARCHITECTURE_v3.4.md §3–4`
-- [ ] Read `512_IMPLEMENTATION_v3.3.md §1`
+- [ ] Read `512_ARCHITECTURE_v4.0.md §3–4`
+- [ ] Read `512_IMPLEMENTATION_v3.5.md §1`
 - [ ] Complete upstream preparation per `512-ops/INTEGRATION_STEPS.md`
 - [ ] Define domain-specific constraints per `512-ops/CONSTRAINT_DEFINITION_LAYER.md`
 - [ ] Verify no bypass paths exist to the execution surface
@@ -343,7 +343,7 @@ v
 
 - [ ] Log the full request and the DENY token
 - [ ] Do not convert DENY to a degraded execution path
-- [ ] If DENY inv_N: identify which field or condition failed; read full invariant in `512_IMPLEMENTATION v3.3 §3.N`
+- [ ] If DENY inv_N: identify which field or condition failed; read full invariant in `512_IMPLEMENTATION v3.5 §3.N`
 - [ ] If DENY invalid_request: validate required fields against §3.2 of this document
 - [ ] If DENY evaluation_error or another honest-null DENY: escalate to operator; retry when gate is available
 
@@ -365,8 +365,8 @@ v
 
 | Document | Role relative to this document |
 |---|---|
-| `512_ARCHITECTURE_v3.4.md` | Authoritative source for the seven invariants and Commit Gate category definition |
-| `512_IMPLEMENTATION_v3.3.md` | Authoritative source for executable invariant implementations and gate startup sequence |
+| `512_ARCHITECTURE_v4.0.md` | Authoritative source for the seven invariants and Commit Gate category definition |
+| `512_IMPLEMENTATION_v3.5.md` | Authoritative source for executable invariant implementations and gate startup sequence |
 | `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md` | Authoritative elaboration of I6 — Fail Open (transparent denial), Reveal Governing Rules, Human Default |
 | `512-ops/INTEGRATION_STEPS.md` | 7-step enterprise integration workflow |
 | `512-ops/CONSTRAINT_DEFINITION_LAYER.md` | How to translate policies into binary-reducible executable constraints |

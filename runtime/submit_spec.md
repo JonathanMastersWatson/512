@@ -29,8 +29,8 @@ All three top-level fields must be present.
 | `context.system_state` | K7 — immutable specification |
 | `constraints.max_amount` | K4 — explicit, enforceable contracts |
 
-Canonical invariant definitions: `512_ARCHITECTURE_v3.4.md §4`
-Full field requirements for production: `512_IMPLEMENTATION_v3.3.md §3`
+Canonical invariant definitions: `512_ARCHITECTURE_v4.0.md §4`
+Full field requirements for production: `512_IMPLEMENTATION_v3.5.md §3`
 Proxy-to-canonical mapping: `docs/512_EBI_DESIGN_v1_1.md §4`
 
 ---
