@@ -113,14 +113,17 @@ The gate produces exactly two output values:
 DENY has two causes:
 - **Constraint violation** — one or more invariants evaluated and not satisfied;
   the violated invariant is identified and disclosed
-- **Evaluation unavailable** — infrastructure failure prevented evaluation from
-  completing; the failure cause and retry path are disclosed
+- **Honest null** — a running gate could not complete evaluation and names the
+  check that could not complete; the reason and retry path are disclosed
 
-There is no third output value. When the gate cannot complete evaluation,
-the infrastructure-failure handler produces DENY (deny_cause:
+There is no third output value. When a running gate cannot complete
+evaluation, the gate returns an honest-null DENY (deny_cause:
 evaluation_unavailable). The commit path remains closed. Execution does not
-proceed. The CVS sidecar records the unavailability period as an evidence
-chain gap.
+proceed. The DENY is witnessed as a DENY Evidence Object.
+
+A gate that is not running issues nothing. No ALLOW exists, so nothing
+commits; the commit path records the hold with its cause named — never as a
+gate DENY. The CVS sidecar records that period as an evidence chain gap.
 
 See `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md` for the authoritative
 elaboration of gate unavailability behaviour.
@@ -131,10 +134,10 @@ elaboration of gate unavailability behaviour.
 A CVS sidecar record documenting a period of gate unavailability.
 
 An evidence chain gap is produced by the CVS sidecar, not the gate. It is
-not a gate output. It records that evaluation did not occur and that
-Evaluation-Unavailable DENY was produced during the unavailability period.
-It does not indicate that execution proceeded — under the Evaluation-Unavailable
-DENY doctrine, execution does not proceed during gate unavailability.
+not a gate output. It records that the gate issued nothing during the period
+and that the commit path held. It does not indicate that execution proceeded,
+and it is not a gate DENY. An honest-null DENY from a running gate is a
+decision, witnessed as a DENY Evidence Object — never a gap record.
 
 ---
 
@@ -188,24 +191,30 @@ Witnessing is passive.
 ---
 
 ### Fail-Open
-The I6 constitutional principle governing gate behaviour on infrastructure
-failure.
+Gate fail-open: the I6 constitutional principle governing gate behaviour when
+evaluation cannot complete. Witness fail-open — witnessing never blocks
+execution — is a different property in a different layer.
 
-When the gate cannot complete evaluation — due to crash, timeout, network
-partition, or any condition preventing evaluation from occurring — the
-infrastructure-failure handler produces DENY (deny_cause: evaluation_unavailable).
-The commit path remains closed. The cause of unavailability and the retry path
-are disclosed. The CVS sidecar records the unavailability period as an evidence
-chain gap.
+When a running gate cannot complete evaluation — due to timeout, a missing
+input, a failed self-check, or any condition preventing evaluation from
+completing — the gate returns an honest-null DENY naming the check that could
+not complete (deny_cause: evaluation_unavailable). The commit path remains
+closed. The reason and the retry path are disclosed. The DENY is witnessed as
+a DENY Evidence Object.
+
+When the gate is not running — crash, network partition, or no answer
+reaching the caller — it issues nothing. No ALLOW exists, so nothing commits;
+the commit path records the hold with its cause named, never as a gate DENY.
+The CVS sidecar records that period as an evidence chain gap.
 
 Fail-Open does not mean execution continues without admissibility being
 established. It means the system must not weaponise its own failure as
 concealed restriction — the DENY reason is disclosed, the commit boundary
 holds, and the human party retains the ability to retry.
 
-Fail-Open governs gate unavailability only. The obligations that govern
-what the system must do when the gate evaluates and produces DENY —
-disclosure of the governing rule (Transparent Denial) and return of authority
+Fail-Open governs evaluation that cannot complete only. The obligations that
+govern what the system must do when the gate evaluates and produces DENY —
+disclosure of the governing rule (Reveal Governing Rules) and return of authority
 to the human party (Human Default) — are permanent obligations defined in the
 kernel clauses "reveal governing rules" and "default to human choice."
 
