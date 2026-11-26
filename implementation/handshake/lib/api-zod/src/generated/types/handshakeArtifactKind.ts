@@ -12,4 +12,5 @@ export type HandshakeArtifactKind = typeof HandshakeArtifactKind[keyof typeof Ha
 export const HandshakeArtifactKind = {
   pdf: 'pdf',
   json: 'json',
+  vko: 'vko',
 } as const;

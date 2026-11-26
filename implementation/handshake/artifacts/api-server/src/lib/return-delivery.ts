@@ -3,12 +3,20 @@ import { signReturn, type Receipt } from "./handoff-auth";
 import type { KeyObject } from "node:crypto";
 
 export const BACKOFF = [60000, 300000, 900000, 3600000] as const;
+/** Complete sets: the current three (pdf, json, vko) or the legacy two (pdf, json) already on record. */
+export function completeArtifactSet(artifacts: Artifact[] | undefined): artifacts is Artifact[] {
+  if (!artifacts) return false;
+  const kinds = artifacts.map(a => a.kind).sort().join(",");
+  return kinds === "json,pdf" || kinds === "json,pdf,vko";
+}
 export function returnBody(delivery_id: string, handoff_id: string, receipt: Receipt, artifacts: Artifact[]) {
   const pdf = artifacts.find(a => a.kind === "pdf")!, json = artifacts.find(a => a.kind === "json")!;
+  const vko = artifacts.find(a => a.kind === "vko");
   return JSON.stringify({
     protocol: "vex-handshake-return/1", delivery_id, handoff_id, receipt,
     artifacts: artifacts.map(({ objectPath: _, ...a }) => a),
-    manifest: { handoff_id, delivery_id, pdf_sha256: pdf.sha256, pdf_bytes: pdf.bytes, json_sha256: json.sha256, json_bytes: json.bytes },
+    manifest: { handoff_id, delivery_id, pdf_sha256: pdf.sha256, pdf_bytes: pdf.bytes, json_sha256: json.sha256, json_bytes: json.bytes,
+      ...(vko ? { vko_sha256: vko.sha256, vko_bytes: vko.bytes } : {}) },
   });
 }
 export type Attempt = { filed: boolean; retryable: boolean; message: string };

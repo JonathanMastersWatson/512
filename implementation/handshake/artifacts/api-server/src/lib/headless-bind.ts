@@ -10,7 +10,8 @@ import { validateCarriedAnswers } from "./carried-answers";
 import { serviceIdentity } from "./service-identity";
 import { storeGeneratedTerms, storeArtifact } from "./agreement-storage";
 import { retrieveTerms } from "./agreement-documents";
-import { generateOfRecordDocuments, type AgreementSnapshot } from "./agreement-template-registry";
+import { type AgreementSnapshot } from "./agreement-template-registry";
+import { generateBindArtifacts } from "./agreement-vko";
 import { returnBody } from "./return-delivery";
 
 async function fetchOwnTerms(uri: string): Promise<Buffer> {
@@ -144,8 +145,10 @@ export async function bindHeadlessly(id: string, launch: Launch, prepared: Retur
     [id, record.record_hash, JSON.stringify({ boundAt: record.bound_at, headless: true,
       snapshot, consent: launch.consent, retrieval, checks: checks.check_receipt, sealedDeclaration: record.canonical_payload })]);
   try {
-    const docs = await generateOfRecordDocuments(snapshot);
-    const artifacts = [await storeArtifact("pdf", docs.pdf), await storeArtifact("json", docs.json)];
+    // Three renderings of the one record, generated once and held together: PDF, JSON, VKO.
+    const docs = await generateBindArtifacts(snapshot);
+    const artifacts = [await storeArtifact("pdf", docs.pdf), await storeArtifact("json", docs.json),
+      await storeArtifact("vko", docs.vko)];
     const body = returnBody(id, launch.handoff_id, docs.receipt, artifacts);
     await pool.query(`UPDATE handshake_deliveries SET state='awaiting_delivery_command',
       metadata=metadata || $2::jsonb WHERE id=$1`, [id, JSON.stringify({

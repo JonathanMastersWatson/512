@@ -205,7 +205,7 @@ test("headless signed HTTP launch binds, hosts terms and holds immutable documen
       for (const a of stored.metadata.artifacts) {
         const bytes = await readArtifact(a);
         assert.equal(digest(bytes), a.sha256);
-        if (a.kind === "json") {
+        if (a.kind === "json" || a.kind === "vko") {
           const text = bytes.toString("utf8");
           assert.ok(!text.includes("PRIVATE-SYNTHETIC-ID"));
           for (const value of Object.values(receipt)) assert.ok(text.includes(String(value)));
@@ -225,7 +225,7 @@ test("headless signed HTTP launch binds, hosts terms and holds immutable documen
       });
       const body = await response.json() as any;
       assert.equal(body.bound, true); assert.equal(body.state, "awaiting_delivery_command");
-      assert.equal(body.artifacts.length, 2);
+      assert.equal(body.artifacts.length, 3); // PDF, JSON and VKO
     });
     await t.test("unchanged signed command returns byte-identical artifacts to a synthetic PRIME receiver", async () => {
       const iat = Math.floor(Date.now() / 1000);
@@ -236,7 +236,7 @@ test("headless signed HTTP launch binds, hosts terms and holds immutable documen
       await pumpDeliveries();
       assert.equal(sends, 1);
       assert.equal((await pool.query("SELECT state FROM handshake_deliveries WHERE id=$1", [stored.id])).rows[0].state, "filed");
-      assert.equal(copies.length, 2);
+      assert.equal(copies.length, 3); // PDF, JSON and VKO
       console.info("HEADLESS_SYNTHETIC_ARTIFACT_EVIDENCE", JSON.stringify(copies));
     });
     await t.test("hosted-door binder hashes retrieved exact text and preserves publisher version (test loader)", async () => {

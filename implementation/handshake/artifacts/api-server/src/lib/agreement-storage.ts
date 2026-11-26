@@ -12,16 +12,23 @@ const client = new Storage({
     universe_domain: "googleapis.com",
   }, projectId: "",
 });
-export type Artifact = { kind: "pdf" | "json"; artifact_id: string; sha256: string; bytes: number; content_type: string; objectPath: string };
+export type ArtifactKind = "pdf" | "json" | "vko";
+export const ARTIFACT_CONTENT_TYPES: Readonly<Record<ArtifactKind, string>> = Object.freeze({
+  pdf: "application/pdf", json: "application/json",
+  // The VKO is a Schema PRIME JSON object; its kind, not its media type, distinguishes it.
+  vko: "application/json",
+});
+export type Artifact = { kind: ArtifactKind; artifact_id: string; sha256: string; bytes: number; content_type: string; objectPath: string };
 function file(path: string) {
   const match = /^\/([^/]+)\/(.+)$/.exec(path);
   if (!match) throw new DeliveryError(503, "Private artifact storage is not configured.");
   return client.bucket(match[1]).file(match[2]);
 }
-export async function storeArtifact(kind: "pdf" | "json", bytes: Buffer): Promise<Artifact> {
+export async function storeArtifact(kind: ArtifactKind, bytes: Buffer): Promise<Artifact> {
   const artifact_id = randomUUID();
   const objectPath = `${process.env.PRIVATE_OBJECT_DIR ?? ""}/agreements/${artifact_id}`;
-  const content_type = kind === "pdf" ? "application/pdf" : "application/json";
+  const content_type = ARTIFACT_CONTENT_TYPES[kind];
+  if (!content_type) throw new DeliveryError(500, "Unknown artifact kind.");
   await file(objectPath).save(bytes, {
     resumable: false, preconditionOpts: { ifGenerationMatch: 0 },
     metadata: { contentType: content_type, cacheControl: "private, no-store" },

@@ -165,5 +165,6 @@ export async function generateDocuments(s: Snapshot, assetsDir = defaultAssets,
     }
     draw();
   }
-  return { pdf: Buffer.from(await pdf.save()), json: Buffer.from(JSON.stringify(machine, null, 2) + "\n"), receipt };
+  // terms: the exact, hash-verified terms text these documents were generated from (for the VKO composer).
+  return { pdf: Buffer.from(await pdf.save()), json: Buffer.from(JSON.stringify(machine, null, 2) + "\n"), receipt, terms };
 }

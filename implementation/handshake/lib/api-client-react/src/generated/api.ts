@@ -834,7 +834,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     }
 
 export const getDownloadHandshakeAgreementUrl = (deliveryId: string,
-    kind: 'pdf' | 'json',) => {
+    kind: 'pdf' | 'json' | 'vko',) => {
 
 
 
@@ -843,7 +843,7 @@ export const getDownloadHandshakeAgreementUrl = (deliveryId: string,
 }
 
 export const downloadHandshakeAgreement = async (deliveryId: string,
-    kind: 'pdf' | 'json', options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+    kind: 'pdf' | 'json' | 'vko', options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
 
   return customFetch<Blob>(getDownloadHandshakeAgreementUrl(deliveryId,kind),
   {
@@ -859,7 +859,7 @@ export const downloadHandshakeAgreement = async (deliveryId: string,
 
 
 export const getDownloadHandshakeAgreementQueryKey = (deliveryId: string,
-    kind: 'pdf' | 'json',) => {
+    kind: 'pdf' | 'json' | 'vko',) => {
     return [
     `/api/handshake/deliveries/${deliveryId}/artifacts/${kind}`
     ] as const;
@@ -867,7 +867,7 @@ export const getDownloadHandshakeAgreementQueryKey = (deliveryId: string,
 
 
 export const getDownloadHandshakeAgreementQueryOptions = <TData = Awaited<ReturnType<typeof downloadHandshakeAgreement>>, TError = ErrorType<unknown>>(deliveryId: string,
-    kind: 'pdf' | 'json', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadHandshakeAgreement>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+    kind: 'pdf' | 'json' | 'vko', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadHandshakeAgreement>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -892,7 +892,7 @@ export type DownloadHandshakeAgreementQueryError = ErrorType<unknown>
 
 export function useDownloadHandshakeAgreement<TData = Awaited<ReturnType<typeof downloadHandshakeAgreement>>, TError = ErrorType<unknown>>(
  deliveryId: string,
-    kind: 'pdf' | 'json', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadHandshakeAgreement>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+    kind: 'pdf' | 'json' | 'vko', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadHandshakeAgreement>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
@@ -910,7 +910,7 @@ export function useDownloadHandshakeAgreement<TData = Awaited<ReturnType<typeof 
 
 
 export const getRetrieveHandshakeArtifactUrl = (handoffId: string,
-    kind: 'pdf' | 'json',) => {
+    kind: 'pdf' | 'json' | 'vko',) => {
 
 
 
@@ -919,7 +919,7 @@ export const getRetrieveHandshakeArtifactUrl = (handoffId: string,
 }
 
 export const retrieveHandshakeArtifact = async (handoffId: string,
-    kind: 'pdf' | 'json', options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+    kind: 'pdf' | 'json' | 'vko', options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
 
   return customFetch<Blob>(getRetrieveHandshakeArtifactUrl(handoffId,kind),
   {
@@ -935,7 +935,7 @@ export const retrieveHandshakeArtifact = async (handoffId: string,
 
 
 export const getRetrieveHandshakeArtifactQueryKey = (handoffId: string,
-    kind: 'pdf' | 'json',) => {
+    kind: 'pdf' | 'json' | 'vko',) => {
     return [
     `/api/handshake/handoffs/${handoffId}/artifacts/${kind}`
     ] as const;
@@ -943,7 +943,7 @@ export const getRetrieveHandshakeArtifactQueryKey = (handoffId: string,
 
 
 export const getRetrieveHandshakeArtifactQueryOptions = <TData = Awaited<ReturnType<typeof retrieveHandshakeArtifact>>, TError = ErrorType<unknown>>(handoffId: string,
-    kind: 'pdf' | 'json', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof retrieveHandshakeArtifact>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+    kind: 'pdf' | 'json' | 'vko', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof retrieveHandshakeArtifact>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -968,7 +968,7 @@ export type RetrieveHandshakeArtifactQueryError = ErrorType<unknown>
 
 export function useRetrieveHandshakeArtifact<TData = Awaited<ReturnType<typeof retrieveHandshakeArtifact>>, TError = ErrorType<unknown>>(
  handoffId: string,
-    kind: 'pdf' | 'json', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof retrieveHandshakeArtifact>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+    kind: 'pdf' | 'json' | 'vko', options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof retrieveHandshakeArtifact>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
