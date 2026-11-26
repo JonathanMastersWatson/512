@@ -9,7 +9,7 @@ They must remain deterministic, versionable, and machine-readable.
 ## Files
 
 - `TOPOLOGY.md` — boundary position, conformant model, non-conformant patterns
-- `SEQUENCE.md` — validation sequence, fail-open mechanics, early-exit evaluation
+- `SEQUENCE.md` — validation sequence, gate fail-open mechanics, early-exit evaluation
 - `INVARIANTS.md` — K1–K7 evaluation order, proxy mapping, early-exit flow
 - `LAYERS.md` — architectural layer stack
 

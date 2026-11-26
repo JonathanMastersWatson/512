@@ -121,7 +121,7 @@ Almost every feature of that world violates a named constraint:
 | No free association; entry and exit are priced | Exit is what makes voluntariness real. A priced exit is coercion with a receipt. |
 | Obligations machine-enforced | Enforcement is detectability, not prevention. A DENY means "not as declared," not "you are forbidden." |
 | Default triggers immediate reallocation of rights | The kernel does not adjudicate lateness — the terms do. Disputed obligations are never arrears. Recourse is to human-speed arbitration and courts. |
-| Automatic settlement replaces norms and goodwill | Settlement is asynchronous, deferrable, and fail-open, and kept separate from evidence so the unpaid state — credit, dispute, forgiveness — can exist. |
+| Automatic settlement replaces norms and goodwill | Settlement is asynchronous, deferrable, and witness fail-open, and kept separate from evidence so the unpaid state — credit, dispute, forgiveness — can exist. |
 | Reputation as a live exposure ledger | 512 does not assign reputation. Depth is something others may choose to price; it is not a margin system. |
 | Every interaction contracted | The system covers declared interactions only. Gifts, care, and association stay outside it by design. |
 

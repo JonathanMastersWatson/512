@@ -1,4 +1,4 @@
-# Transparent Denial and Human Default Protocol
+# Reveal Governing Rules and Human Default Protocol
 
 ## Purpose
 
@@ -9,29 +9,33 @@ logic.
 
 This document governs two of the three obligations derived from I6:
 
-- **Transparent Denial** — when the gate evaluates and produces DENY,
-  the governing rule must be disclosed and the decision must be inspectable.
+- **Reveal Governing Rules** — on every DENY, of either cause, the
+  governing rule or failed check must be disclosed and the decision must
+  be inspectable.
 - **Human Default** — on any adverse outcome, authority returns to the
   human party; exit, revocation, and contest remain structurally available.
 
-This document does not govern Fail Open (gate unavailability behaviour).
-Fail Open — the behaviour that engages when the gate cannot complete
-evaluation — is defined in `512-core/KERNEL/DEFINITIONS.md` and elaborated
-in `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md`.
+This document does not govern gate fail-open (transparent denial). A
+running gate that cannot complete evaluation returns an honest-null DENY
+naming the check that could not complete; a gate that is not running
+issues nothing, and the commit path holds. Gate fail-open is defined in
+`512-core/KERNEL/DEFINITIONS.md` and elaborated in
+`512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md §7`. An honest-null
+DENY is still a DENY: the disclosure obligations below apply to it.
 
 The authoritative constitutional elaboration of all three I6 obligations
 is `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md`. This document
-provides the operational protocol for implementing Transparent Denial
+provides the operational protocol for implementing Reveal Governing Rules
 and Human Default.
 
 ---
 
 ## Principle
 
-Transparent Denial means:
+Reveal Governing Rules means:
 
-When the gate evaluates and produces DENY, the system must:
-- reveal the governing rule that produced the denial, and
+On every DENY — a constraint violation or an honest null — the system must:
+- reveal the governing rule or failed check that produced the denial, and
 - make the decision inspectable by the affected party.
 
 Human Default means:
@@ -47,7 +51,7 @@ Neither obligation requires disclosure of secrets.
 
 ## Scope of Disclosure
 
-Transparent Denial requires disclosure of what is necessary for accountability.
+Reveal Governing Rules requires disclosure of what is necessary for accountability.
 
 It does not require disclosure of what would enable exploitation.
 
@@ -55,7 +59,7 @@ It does not require disclosure of what would enable exploitation.
 
 ## Required Disclosures
 
-On a Transparent Denial event, a system must disclose:
+On any DENY, a system must disclose:
 
 1. **Decision Outcome**  
    The action taken or denied (e.g., allow, deny, restrict, flag).
@@ -82,7 +86,7 @@ On a Transparent Denial event, a system must disclose:
 
 ## Prohibited Disclosures
 
-Transparent Denial must not disclose:
+Reveal Governing Rules must not disclose:
 
 - private data belonging to other parties,
 - credentials, keys, or secrets,
@@ -111,7 +115,7 @@ Proof replaces disclosure where disclosure would cause harm.
 
 ## Two-Channel Transparency
 
-Transparent Denial operates across two channels:
+Reveal Governing Rules operates across two channels:
 
 1. **Public Accountability Channel**  
    Discloses rules, policy identifiers, and decision grounds.
@@ -148,7 +152,7 @@ Disclosure to reviewers may occur under controlled conditions.
 
 ## Exit Guarantee
 
-If Transparent Denial obligations cannot be satisfied without violating
+If Reveal Governing Rules obligations cannot be satisfied without violating
 privacy or security constraints, the system must default to exit.
 
 Human parties must be able to:
@@ -160,7 +164,7 @@ This is the structural expression of Human Default.
 
 ---
 
-## Non-Compliance
+## Non-Conformance
 
 A system that:
 - hides governing rules on denial,

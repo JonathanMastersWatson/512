@@ -30,7 +30,7 @@ A 512-adherent system is composed of four logical layers:
 
 2. **Protocol Layer**  
    Implements kernel constraints through explicit mechanisms
-   (contracts, consent, Transparent Denial, Human Default).
+   (contracts, consent, Reveal Governing Rules, Human Default).
 
 3. **Execution Layer**  
    Performs computation, inference, storage, and interaction.
@@ -72,6 +72,7 @@ A failure in one component must not:
 - trap users,
 - or suspend exit rights.
 
-Failure triggers Evaluation-Unavailable DENY — commit boundary holds,
-reason disclosed, retry permitted. See
-`512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md`.
+Evaluation that cannot complete produces an honest-null DENY from the
+gate — commit boundary holds, reason named, retry permitted. A gate that
+is not running issues nothing; the commit path holds. See
+`512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md §7`.

@@ -16,7 +16,7 @@ company sits down and answers, about their own offer:
 3. **Can anyone walk away?** Exit has to actually work.
 4. **What are the terms** — written down, and the same for everyone?
 5. **Is anything hidden?** No rules that aren't in the document.
-6. **When something breaks, does it fail open** — named, revealed, and
+6. **When something breaks, does the gate fail open** — named, revealed, and
    handed to a human?
 7. **Is it sealed?** Bound and hashed, so it cannot quietly change later.
 
