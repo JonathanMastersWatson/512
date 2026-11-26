@@ -98,14 +98,14 @@ Emergency powers must be declared, not smuggled.
 
 ---
 
-### K6 — Transparent Denial / Human Default
+### K6 — Reveal Governing Rules / Human Default
 
-Fail-open requires:
+Reveal Governing Rules requires:
 - rule-path disclosure,
 - calculation basis,
 - contestability.
 
-Fail-open does not require disclosure of enforcement heuristics.
+Reveal Governing Rules does not require disclosure of enforcement heuristics.
 
 Result:
 Accountability without enabling evasion.

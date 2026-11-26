@@ -82,14 +82,14 @@ Rule changes must be disclosed prior to enforcement.
 
 ---
 
-### K6 — Transparent Denial / Human Default
+### K6 — Reveal Governing Rules / Human Default
 
-Fail-open requires disclosure of:
+Reveal Governing Rules requires disclosure of:
 - governing moderation rule,
 - policy identifier,
 - reason category.
 
-Fail-open does not require disclosure of detection heuristics.
+Reveal Governing Rules does not require disclosure of detection heuristics.
 
 Result:
 Accountability without enabling abuse.

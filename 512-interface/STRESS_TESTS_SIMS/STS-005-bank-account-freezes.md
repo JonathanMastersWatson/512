@@ -70,8 +70,8 @@ Silent expansion of freeze criteria violates adherence.
 
 ---
 
-### K6 — Transparent Denial / Human Default
-Fail-open requires disclosure of:
+### K6 — Reveal Governing Rules / Human Default
+Reveal Governing Rules requires disclosure of:
 - rule invoked,
 - category of trigger,
 - contest or review path.

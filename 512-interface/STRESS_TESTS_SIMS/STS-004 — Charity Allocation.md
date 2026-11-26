@@ -80,14 +80,14 @@ Material changes require disclosure.
 
 ---
 
-### K6 — Transparent Denial / Human Default
+### K6 — Reveal Governing Rules / Human Default
 
-Fail-open requires disclosure of:
+Reveal Governing Rules requires disclosure of:
 - allocation rule invoked,
 - category of use,
 - deviation from stated purpose.
 
-Fail-open does not require disclosure of beneficiary identities.
+Reveal Governing Rules does not require disclosure of beneficiary identities.
 
 Result:
 Accountability without exploitation.

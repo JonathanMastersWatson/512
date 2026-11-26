@@ -55,8 +55,8 @@ Scope creep violates adherence.
 
 ---
 
-### K6 — Transparent Denial / Human Default
-Fail-open requires:
+### K6 — Reveal Governing Rules / Human Default
+Reveal Governing Rules requires:
 - disclosure of authority,
 - category of surveillance,
 - review paths.

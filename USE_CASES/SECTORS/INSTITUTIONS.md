@@ -42,7 +42,7 @@ Administrative opacity violates adherence.
 
 ---
 
-## Transparent Denial and Accountability
+## Reveal Governing Rules and Accountability
 
 When institutional decisions affect individuals or groups,
 systems must:
@@ -50,4 +50,4 @@ systems must:
 - provide reasoned outcomes,
 - and enable review or exit where possible.
 
-Fail-open applies to institutional power.
+Reveal Governing Rules applies to institutional power.
