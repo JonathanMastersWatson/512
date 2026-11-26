@@ -54,10 +54,13 @@ signal is the structural prerequisite for the commit path to open.
 It is not advisory. It is not delivered to a downstream layer for
 interpretation or application.
 
-**Fail-open is a system behaviour, not a gate output.** When the
-gate cannot complete evaluation, it produces no output. Execution
-proceeds under Invariant 6. The witness layer records the ungoverned
-period as an evidence chain gap.
+**Gate fail-open is transparent denial, not execution.** When a
+running gate cannot complete evaluation, it returns an honest-null
+DENY naming the check that could not complete; the action is held
+back and the DENY is receipted. A gate that is not running issues
+nothing: no ALLOW exists, nothing commits, and the commit path records
+the hold with its cause named. The witness layer records that period
+as a gap — never as a governed period.
 
 **Constraint definition is upstream work.** The gate evaluates
 compiled constraints. It does not define them. Constraint definition

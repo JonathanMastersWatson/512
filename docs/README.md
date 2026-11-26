@@ -27,8 +27,9 @@ Documentation explains the interface but does not redefine it.
 
 ## Key Files
 
-- `512_EBI_DESIGN_v1_0.md`
-- `512_EBI_DESIGN_v1_1.md`
+- `512_EBI_DESIGN_v1_0.md` — superseded by v1_2
+- `512_EBI_DESIGN_v1_1.md` — superseded by v1_2
+- `512_EBI_DESIGN_v1_2.md` — current
 
 These documents describe:
 

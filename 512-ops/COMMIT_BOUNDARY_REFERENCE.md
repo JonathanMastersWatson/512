@@ -144,22 +144,28 @@ and exit opportunity.
 
 ---
 
-### I6 — Evaluation-Unavailable DENY / Transparent Denial / Human Default
-**Check:** If the gate cannot complete evaluation, does the system
-produce DENY with disclosed reason and retry path rather than opening
-the commit path?
+### I6 — Fail Open (transparent denial) / Reveal Governing Rules / Human Default
+**Check:** If the gate cannot complete evaluation, does the gate return
+an honest-null DENY with named reason and retry path — and, if the gate
+is not running, does the commit path hold — rather than opening the
+commit path?
 
-On infrastructure failure: gate produces DENY (reason: evaluation
-unavailable). Commit path remains closed. Cause and retry path
-disclosed. Execution does not proceed without admissibility established.
+When evaluation cannot complete: a running gate returns an honest-null
+DENY naming the check that could not complete (e.g.
+`DENY-NULL-NO-DECLARATION`). A gate that is not running issues nothing;
+no ALLOW exists, so the commit path holds and records the hold with its
+cause named — never as a gate DENY. Reason and retry path disclosed.
+Execution does not proceed without admissibility established.
 
 On constraint violation DENY: failed invariant is identified and
 disclosed. Human party retains contest and exit path.
 
 On any adverse outcome: human party retains agency, retry, and exit.
 
-**Pass:** Infrastructure failure produces Evaluation-Unavailable DENY
-with disclosed cause and retry path. Commit path remains closed.
+**Pass:** Evaluation that cannot complete produces an honest-null DENY
+from the gate, with named reason and retry path; a gate that is not
+running leaves the commit path closed, with the hold recorded and its
+cause named. Commit path remains closed.
 **Fail:** Infrastructure failure opens the commit path. Failure mode
 is silent. System increases its control over the human party on failure.
 
@@ -197,44 +203,55 @@ satisfied. The action does not cross the boundary. State does not
 change. The denial is recorded with the specific invariant(s) that
 failed.
 
-**Evaluation unavailable:** Infrastructure failure prevented evaluation
-from completing. The action does not cross the boundary. State does
-not change. The denial is recorded with the failure cause and retry
-path. See §4.1.
+**Honest null:** A running gate could not complete evaluation and
+returned DENY naming the check that could not complete. The action
+does not cross the boundary. State does not change. The denial is
+recorded with its reason code and retry path. See §4.1.
+
+A gate that is not running issues no output, so it produces neither
+ALLOW nor DENY. No ALLOW exists; the action does not cross the
+boundary; the commit path records the hold with its cause named.
+That record is not a gate DENY. See §4.1.
 
 ---
 
-## 4.1 Evaluation-Unavailable DENY — When the Gate Cannot Evaluate
+## 4.1 Gate Fail-Open (transparent denial) — When Evaluation Cannot Complete
 
-When the gate is unavailable or evaluation times out, the system
-produces DENY with reason: evaluation unavailable. The commit path
-remains closed.
+When a running gate cannot complete evaluation, the gate itself
+returns DENY — an honest null. The commit path remains closed.
 
-- the gate cannot evaluate — evaluation did not complete
-- the infrastructure-failure handler produces **DENY**
-  (deny_cause: evaluation_unavailable)
+- evaluation did not complete
+- the gate returns **DENY** naming the check that could not complete
+  (reason code, e.g. `DENY-NULL-NO-DECLARATION`;
+  deny_cause: evaluation_unavailable)
 - the commit path remains closed — no execution proceeds
-- the DENY discloses: failure cause, timestamp, retry path
-- the witness layer records an **evaluation-unavailable DENY**
-  Evidence Object
+- the DENY discloses: reason code, timestamp, retry path
+- the witness layer records an **honest-null DENY** Evidence Object
+
+When the gate is not running, it issues nothing:
+
+- no ALLOW exists, so nothing commits
+- the commit path records the hold as its own act, cause named
+  (no ALLOW received / gate unavailable) — never labelled a gate DENY
 - the CVS sidecar records a **gap record** documenting the
-  unavailability period
+  unavailability period — a gap, never a governed period
 
-**DENY (evaluation unavailable) is not a constraint violation.**
+**An honest-null DENY is not a constraint violation.**
 No invariant failed. The violated invariant field is absent. The
-cause is infrastructure failure, not constraint non-satisfaction.
+cause is the check that could not complete, not constraint
+non-satisfaction.
 
-**DENY (evaluation unavailable) is not permanent.** Retry is
-explicitly permitted when the gate is available. A system that
-produces permanent evaluation-unavailable DENY without retry path
-violates Human Default.
+**An honest-null DENY is not permanent.** Retry is explicitly
+permitted once the cause is resolved. A system that produces
+permanent honest-null DENYs without retry path violates Human Default.
 
 **The commit boundary holds unconditionally.** Admissibility
 requires completed evaluation. An action does not commit because
 the gate was unavailable at the time of proposal.
 
 **Silent execution — proceeding without completed evaluation and
-without an evaluation-unavailable DENY — is non-conformant.**
+without an honest-null DENY or a recorded commit-path hold — is
+non-conformant.**
 
 The authoritative elaboration of all I6 obligations is
 `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md`.
@@ -252,7 +269,7 @@ standard configuration).
 |---|---|
 | ALLOW | Hash of Proposal Object, per-invariant results, spec hash, timestamp, execution outcome |
 | DENY (constraint violation) | Hash of Proposal Object, per-invariant results, violated invariant identifier, spec hash, timestamp |
-| DENY (evaluation unavailable) | Deny cause, failure reason, retry-permitted flag, proposal hash, spec hash, timestamp |
+| DENY (honest null) | Deny cause, failure cause (reason code, verbatim), retry-permitted flag, proposal hash, spec hash, timestamp |
 | Gap record (CVS sidecar) | Gap duration, gap reason, gate output during gap, spec hash, timestamp |
 
 **What is never anchored:**
@@ -265,8 +282,8 @@ The ledger records proof of evaluation. It does not record content.
 DENY and gap records are anchored with the same integrity guarantees
 as ALLOW records. A DENY is not a lesser event — it is evidence that
 the constraint enforced correctly. A gap record is not a lesser event
-— it is evidence that evaluation did not occur and the commit boundary
-held under Evaluation-Unavailable DENY.
+— it is evidence that the gate issued nothing and the commit boundary
+held.
 
 **Why XRPL:**
 - Deterministic finality
@@ -310,7 +327,7 @@ The kernel is immutable. Adherence is binary.
 | What is a Proposal Object? | Structured record of a proposed action, built before boundary |
 | How many invariants? | Seven — all must be satisfied |
 | What are the gate outputs? | ALLOW or DENY — binary, always |
-| What is fail-open? | I6 doctrine for infrastructure failure — gate produces DENY (evaluation unavailable); commit path remains closed; retry permitted; CVS sidecar records gap |
+| What is gate fail-open? | I6: transparent denial — a running gate that cannot complete evaluation returns an honest-null DENY naming the reason; commit path remains closed; retry permitted. A gate that is not running issues nothing; the commit path holds; CVS records a gap |
 | What gets anchored? | Hashes only — no private data |
 | Why XRPL? | Public, final, cheap, no operator trust required |
 | Is partial satisfaction valid? | No. Binary. All seven or none. |
@@ -412,7 +429,9 @@ condition — not whether it is used.
 The commit path opens without admissibility being established.
 Execution proceeds without completed evaluation.
 This pattern is non-conformant regardless of whether a gap record
-is produced. Evaluation-Unavailable DENY is the required behaviour.
+is produced. Required behaviour: a running gate returns an honest-null
+DENY; a gate that is not running issues nothing, and the commit path
+holds and records the hold with its cause named.
 
 ---
 
