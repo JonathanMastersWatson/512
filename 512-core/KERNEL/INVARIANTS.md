@@ -99,7 +99,7 @@ Authority must be declared or it does not exist.
 
 ---
 
-## Invariant 6 — Fail-Open
+## Invariant 6 — Fail Open, Reveal Governing Rules, Human Default
 
 **Kernel statement:**
 > On failure, systems must fail open, reveal governing rules,
@@ -107,8 +107,10 @@ Authority must be declared or it does not exist.
 
 Three conditions on failure:
 
-**Fail open** — default to the least restrictive state, not the
-most restrictive.
+**Fail open** (gate) — transparent denial. A running gate that
+cannot complete evaluation returns an honest-null DENY naming the
+check that could not complete; the action is held back. A gate
+that is not running issues nothing, and nothing commits.
 
 **Reveal governing rules** — the rules in force at the moment
 of failure must be exposed, not concealed.
@@ -116,8 +118,9 @@ of failure must be exposed, not concealed.
 **Default to human choice** — control returns to the human
 party, not to the system or its operator.
 
-Fail-closed systems, silent failures, and failures that increase
-system control do not satisfy this invariant.
+Systems that hold actions back without naming the reason, silent
+failures, and failures that increase system control do not satisfy
+this invariant.
 
 The authoritative elaboration of this invariant — including
 constitutional intent, obligation decomposition, disclosure

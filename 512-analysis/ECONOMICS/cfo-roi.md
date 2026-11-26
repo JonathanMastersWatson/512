@@ -22,7 +22,7 @@ This is a cost, risk, and durability analysis — not a values argument.
 
 ## Risk Containment
 
-Explicit consent, rule visibility, Transparent Denial, and Human Default reduce:
+Explicit consent, rule visibility, Reveal Governing Rules, and Human Default reduce:
 
 - black-box operational risk,
 - reputational exposure from opaque decisions,

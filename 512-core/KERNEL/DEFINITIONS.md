@@ -85,22 +85,30 @@ affected parties in advance.
 
 ## Fail Open
 
-The I6 constitutional principle governing gate behaviour on infrastructure
-failure. When the gate cannot complete evaluation — due to crash, timeout,
-network partition, or any condition preventing evaluation from occurring —
-the gate produces DENY with reason: evaluation unavailable. The commit path
-remains closed. The cause of unavailability is disclosed. Retry is
-explicitly permitted when the gate is available.
+Gate fail-open: the I6 constitutional principle governing gate behaviour
+when evaluation cannot complete. Witness fail-open — witnessing never
+blocks execution — is a different property in a different layer.
+
+When a running gate cannot complete evaluation — due to timeout, a missing
+input, a failed self-check, or any condition preventing evaluation from
+completing — the gate returns an honest-null DENY naming the check that
+could not complete. The action is held back. The reason is named. The DENY
+is receipted. Retry is explicitly permitted once the cause is resolved.
+
+When the gate is not running — crash, network partition, or no answer
+reaching the caller — it issues nothing. No ALLOW exists, so nothing
+commits; the commit path records the hold with its cause named, never as a
+gate DENY. The CVS sidecar records that period as a gap.
 
 Fail Open does not mean execution continues without admissibility being
 established. It means the system must not weaponise its own failure as
 concealed restriction — the DENY reason is disclosed, the commit boundary
 holds, and the human party retains the ability to retry.
 
-This is the Evaluation-Unavailable DENY doctrine. The authoritative
-elaboration is `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md`.
+The authoritative elaboration is
+`512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md §7`.
 
-Fail Open governs gate unavailability only. It does not govern what a
+Fail Open governs evaluation that cannot complete only. It does not govern what a
 system must do when the gate evaluates and produces DENY due to constraint
 violation. Those obligations — disclosure of the violated invariant and
 return of authority to the human party — are defined in the kernel clauses

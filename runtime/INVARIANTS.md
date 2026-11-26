@@ -48,8 +48,9 @@ type, and expiry check — not a boolean field*
 *Proxies K6: On failure, systems must fail open, reveal governing rules, and default
 to human choice*
 *Note: K6 is a gate-behaviour invariant — it governs what the gate does when it cannot
-evaluate, not what it evaluates per request. Full K6 implementation is the fail-open
-handler, not this field check. See `512_IMPLEMENTATION_v3.3.md §3.6`*
+evaluate, not what it evaluates per request. Full K6 implementation is the gate's
+honest-null DENY (gate fail-open) and DENY disclosure, not this field check. See
+`512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md §7, §11`*
 
 **inv_7 — system_healthy**
 `context.system_state` must equal `"healthy"`

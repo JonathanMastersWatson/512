@@ -35,9 +35,9 @@ It constrains the **legitimacy boundary** between them.
 
 ---
 
-## Transparency and Continuity Principle
+## Transparency and Fail-Open Principle
 512-compatible systems must:
-- produce Evaluation-Unavailable DENY when the gate cannot evaluate
+- return an honest-null DENY when a running gate cannot complete evaluation, and issue nothing when the gate is not running
 - hold the commit boundary — execution does not proceed without admissibility established
 - disclose the basis for any denial
 - return authority to the human party on any adverse outcome

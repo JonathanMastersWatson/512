@@ -34,7 +34,7 @@ Hidden moderation violates adherence.
 
 ---
 
-## Transparent Denial Behavior
+## Reveal Governing Rules Behavior
 
 When messaging is restricted or blocked, systems must:
 - disclose the governing rule path,
