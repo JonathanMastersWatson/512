@@ -17,6 +17,8 @@ Nothing in this folder modifies, replaces, extends, or supersedes the canonical 
 If any conflict appears between an interpretation and `/CANON/`,
 the canonical text prevails without exception.
 
+Invariant 6 vocabulary in these renderings is governed by `512-core/KERNEL/I6_CONSTITUTIONAL_ELABORATION.md` (v3.0): where a rendering says "fail open", it means gate fail-open — transparent denial (§7). The renderings are kernel restatements (genesis-bound) and are retained unchanged.
+
 ---
 
 ## Purpose
