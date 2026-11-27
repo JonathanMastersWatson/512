@@ -23,8 +23,8 @@ Before integrating against this runtime, read:
 
 - `INVARIANTS.md` — what each proxy checks and what it proxies
 - `docs/512_EBI_DESIGN_v1_1.md` — the full interface design and invariant mapping
-- `512_ARCHITECTURE_v4.0.md §4` — the canonical invariants
-- `512_IMPLEMENTATION_v3.5.md §3` — full executable implementations
+- `512_ARCHITECTURE_v4.1.md §4` — the canonical invariants
+- `512_IMPLEMENTATION_v3.6.md §3` — full executable implementations
 
 ---
 
