@@ -3,7 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
 import esbuildPluginPino from "esbuild-plugin-pino";
-import { rm, cp } from "node:fs/promises";
+import { rm, cp, readFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
 
 // Plugins (e.g. 'esbuild-plugin-pino') may use `require` to resolve dependencies
 globalThis.require = createRequire(import.meta.url);
@@ -120,6 +121,16 @@ globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
   });
   await cp(path.join(artifactDir, "assets"), path.join(distDir, "assets"), { recursive: true });
   await cp(path.join(artifactDir, "../handshake/public/schema-prime/core.v5.json"), path.join(distDir, "assets/core.v5.json"));
+  // The agreement canon lives in implementation/handshake/agreement-template/. The bundle needs it beside
+  // index.mjs, so the build generates that copy and proves every file's SHA-256 equals the canon's.
+  const canonSource = path.join(artifactDir, "../../agreement-template"), canonCopy = path.join(distDir, "agreement-template");
+  await cp(canonSource, canonCopy, { recursive: true });
+  const sha = async (file) => createHash("sha256").update(await readFile(file)).digest("hex");
+  for (const name of (await readdir(canonSource)).sort()) {
+    const [a, b] = [await sha(path.join(canonSource, name)), await sha(path.join(canonCopy, name))];
+    if (a !== b) throw new Error(`Agreement canon copy differs from source: ${name}`);
+    console.log(`agreement-template/${name} sha256 ${a} (copy verified)`);
+  }
 }
 
 buildAll().catch((err) => {

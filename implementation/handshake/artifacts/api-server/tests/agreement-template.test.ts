@@ -180,14 +180,14 @@ test("strict launch verifier accepts only the two new string claims, still refus
   for (const changed of [{...claims,extra_name:"NO"},{...claims,channel_name:12},{...claims,account_name:null}])
     assert.throws(() => verifyLaunch(envelope(changed),{key,origin,now}),/Invalid, expired or substituted/);
 });
-test("review registry: 0.3 pending with no recorded pass is not selectable; incumbent OF RECORD unchanged", () => {
+test("review registry: 0.3 superseded as candidate (never of record), not selectable; incumbent OF RECORD unchanged", () => {
   assert.equal(ofRecordTemplate().version,"incumbent");
   assert.equal(requireBindingTemplate("incumbent").status,"OF RECORD");
   const candidate = AGREEMENT_TEMPLATE_REGISTRY.find(t => t.version === "0.3")!;
-  assert.equal(candidate.status,"PENDING REVIEW");
-  assert.deepEqual(candidate.review,{reviewer:null,date:null,outcome:null});
+  assert.equal(candidate.status,"SUPERSEDED");
+  assert.deepEqual(candidate.legal_review,{state:"DEFERRED",required_before:"go-live",reviewer:null,date:null,outcome:null});
   assert.throws(() => requireBindingTemplate("0.3"),/AGREEMENT_TEMPLATE_REVIEW_REQUIRED/);
-  assert.equal(Object.isFrozen(candidate.review),true);
+  assert.equal(Object.isFrozen(candidate.legal_review),true);
 });
 test("bind gate delegates unchanged to incumbent renderer; JSON bytes, PDF bytes and record hashes unchanged", async () => {
   const input = await fixture();
