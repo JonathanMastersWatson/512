@@ -1,35 +1,53 @@
+import { readFileSync } from "node:fs";
 import { generateDocuments, type Snapshot } from "./agreement-documents";
 import type { AgreementContext } from "./agreement-template";
+import { canonDir, parseRegistry, renderCanonAgreementPdf, type CanonContext, type RegistryEntry } from "./agreement-canon";
 
-type TemplateRegistration = Readonly<{
-  version: string; status: "OF RECORD" | "PENDING REVIEW";
-  review: Readonly<{ reviewer: string | null; date: string | null; outcome: string | null }>;
-}>;
-export const AGREEMENT_TEMPLATE_REGISTRY: readonly TemplateRegistration[] = Object.freeze([
-  Object.freeze({ version: "incumbent", status: "OF RECORD", review: Object.freeze({
-    reviewer: null, date: null, outcome: "Incumbent retained; no new review asserted",
-  }) }),
-  Object.freeze({ version: "0.3", status: "PENDING REVIEW", review: Object.freeze({
-    reviewer: null, date: null, outcome: null,
-  }) }),
-]);
-export type AgreementSnapshot = Snapshot & { agreement_context?: AgreementContext };
-export function ofRecordTemplate() {
-  const selected = AGREEMENT_TEMPLATE_REGISTRY.filter(t => t.status === "OF RECORD");
+/**
+ * The template registry is the JSON block in agreement-template/VERSIONS.md — nothing here
+ * restates it. Promotion is a registry act (edit that block + CHANGELOG), never a code change.
+ */
+const freeze = <T>(value: T): T => {
+  if (value && typeof value === "object") { Object.values(value).forEach(freeze); Object.freeze(value); }
+  return value;
+};
+export const loadRegistry = (dir = canonDir()): readonly RegistryEntry[] =>
+  freeze(parseRegistry(readFileSync(`${dir}/VERSIONS.md`, "utf8")));
+export const AGREEMENT_TEMPLATE_REGISTRY = loadRegistry();
+export type AgreementSnapshot = Snapshot & { agreement_context?: AgreementContext | CanonContext };
+
+export function ofRecordTemplate(registry = AGREEMENT_TEMPLATE_REGISTRY) {
+  const selected = registry.filter(t => t.status === "OF RECORD");
   if (selected.length !== 1) throw new Error("AGREEMENT_TEMPLATE_REGISTRY_INVALID: exactly one OF RECORD required.");
   return selected[0];
 }
-export function requireBindingTemplate(version: string) {
-  const template = AGREEMENT_TEMPLATE_REGISTRY.find(t => t.version === version);
-  if (!template || template.status !== "OF RECORD"
-    || version !== "incumbent" && (!template.review.reviewer || !template.review.date || template.review.outcome !== "PASS"))
+/** OF RECORD, and either a recorded legal-review PASS or the operator's recorded promotion with review DEFERRED. */
+export function requireBindingTemplate(version: string, registry = AGREEMENT_TEMPLATE_REGISTRY) {
+  const t = registry.find(e => e.version === version);
+  const approved = t && (t.version === "incumbent" || t.legal_review.outcome === "PASS"
+    || t.decision.by === "operator" && !!t.decision.date && t.legal_review.state === "DEFERRED");
+  if (!t || t.status !== "OF RECORD" || !approved)
     throw new Error(`AGREEMENT_TEMPLATE_REVIEW_REQUIRED: ${version} is not an approved OF RECORD template.`);
-  return template;
+  return t;
 }
-/** Binding cannot reach the pending renderer. Promotion needs an explicit recorded review and code change. */
-export const generateOfRecordDocuments: typeof generateDocuments = (...args) => {
-  requireBindingTemplate(ofRecordTemplate().version);
-  if (ofRecordTemplate().version !== "incumbent")
-    throw new Error("AGREEMENT_TEMPLATE_REVIEW_REQUIRED: incumbent remains OF RECORD.");
-  return generateDocuments(...args);
-};
+/**
+ * New binds only. Under the incumbent this is byte-identical to generateDocuments. Under a canon
+ * version the PDF is the canon render of the same record, exact terms and signed consent; the JSON,
+ * the receipt and every hash are unchanged. Filed agreements are never re-rendered.
+ */
+export function makeOfRecordGenerator(registry: readonly RegistryEntry[] = AGREEMENT_TEMPLATE_REGISTRY,
+  dirs: { canon?: string; assets?: string } = {}) {
+  return (async (snapshot: AgreementSnapshot) => {
+    const template = requireBindingTemplate(ofRecordTemplate(registry).version, registry);
+    const documents = await generateDocuments(snapshot);
+    if (template.renderer === "incumbent") return documents;
+    if (template.renderer !== "canon")
+      throw new Error(`AGREEMENT_TEMPLATE_RENDERER_UNAVAILABLE: ${template.version} has no bind renderer.`);
+    const context = snapshot.agreement_context as CanonContext | undefined;
+    if (!context) throw new Error("AGREEMENT_CONSENT_EVIDENCE_MISSING: this bind carries no signed consent; the template of record cannot render it.");
+    const rendered = await renderCanonAgreementPdf({ record: snapshot.record, termsText: documents.terms, context },
+      template.version, dirs);
+    return { ...documents, pdf: rendered.bytes };
+  }) as typeof generateDocuments;
+}
+export const generateOfRecordDocuments = makeOfRecordGenerator();

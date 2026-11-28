@@ -1,0 +1,190 @@
+{
+  "format": "512-agreement-field-map/1",
+  "spec": "AGREEMENT-TEMPLATE-SPEC-2026-11-16 (FIELD → SECTION MAP, worksheet order, CORE then DEEP)",
+  "grammar": {
+    "canon_title_line": "# THE 512 AGREEMENT — TEMPLATE LANGUAGE",
+    "section_heading": "{number} · {name}",
+    "frame": {
+      "header": "HEADER",
+      "parties": "THE PARTIES",
+      "binding": "7 · BINDING",
+      "terms_exact": "THE TERMS — EXACT TEXT",
+      "receipt": "RETURN RECEIPT"
+    },
+    "frame_order": [
+      "header",
+      "parties",
+      "sections",
+      "binding",
+      "terms_exact",
+      "receipt"
+    ],
+    "unprinted_headings": [
+      "header"
+    ],
+    "status_marker": "Status — one line, fixed by the record:",
+    "status_branches": {
+      "unwitnessed": "Unwitnessed",
+      "witnessed": "Witnessed"
+    },
+    "footer_marker": "Footer, every page:",
+    "attestation_slot": "fixed attestation — {name}, worksheet words, verbatim",
+    "render": {
+      "declined": "Not stated.",
+      "metric": "{value} {unit} (as of {as_of}).",
+      "identifier": "{identifier} — {phrase}."
+    }
+  },
+  "sections": [
+    {
+      "number": 1,
+      "name": "ACCOUNTABILITY",
+      "core": [
+        "artifact_name",
+        "accountable_party",
+        "authority_basis",
+        "identity_verification"
+      ],
+      "deep": [
+        "entity.legal_type",
+        "entity.jurisdiction",
+        "entity.registration_number",
+        "identity.lei",
+        "identity.duns",
+        "entity.registered_address",
+        "entity.accountable_human",
+        "entity.business_license",
+        "rights.chain_of_title_hash",
+        "content.editorial_policy_hash",
+        "content.corrections_log",
+        "rights.ip_disputes"
+      ]
+    },
+    {
+      "number": 2,
+      "name": "PARTICIPATION",
+      "core": [
+        "access"
+      ],
+      "deep": [
+        "access.identity_requirement",
+        "access.geographic_restrictions",
+        "access.approval_sla",
+        "access.sanctions_screening"
+      ]
+    },
+    {
+      "number": 3,
+      "name": "EXIT",
+      "core": [
+        "exit_notice",
+        "counterparty_exit_path"
+      ],
+      "deep": [
+        "exit.notice_period_days"
+      ],
+      "attestation": {
+        "canon": "prior records",
+        "id": "prior_records"
+      }
+    },
+    {
+      "number": 4,
+      "name": "TERMS",
+      "core": [
+        "terms.counterparty_class",
+        "terms.equality"
+      ],
+      "deep": [],
+      "sentence": [
+        "terms.version",
+        "terms.reference_uri"
+      ]
+    },
+    {
+      "number": 5,
+      "name": "CHANGE NOTICE",
+      "core": [
+        "change.notice_method"
+      ],
+      "deep": [
+        "change.material_definition",
+        "change.notice_period_days",
+        "change.changelog_url"
+      ],
+      "attestation": {
+        "canon": "versioning",
+        "id": "versioning"
+      }
+    },
+    {
+      "number": 6,
+      "name": "HUMAN ESCALATION",
+      "core": [
+        "escalation_contact"
+      ],
+      "deep": [
+        "support.response_sla",
+        "support.coverage_hours",
+        "support.secondary_contact",
+        "support.status_page_url"
+      ],
+      "attestation": {
+        "canon": "failure behaviour",
+        "id": "failure_behavior"
+      }
+    }
+  ],
+  "metric_units": {
+    "access.approval_sla": "days",
+    "exit.notice_period_days": "days",
+    "change.notice_period_days": "days",
+    "support.response_sla": "hours"
+  },
+  "identifier_fields": [
+    "entity.registration_number",
+    "identity.lei",
+    "identity.duns",
+    "entity.business_license",
+    "rights.chain_of_title_hash",
+    "content.editorial_policy_hash"
+  ],
+  "identifier_phrases": {
+    "self_asserted": "self-asserted",
+    "verifiable": "checkable at {evidence_ref}",
+    "verified": "verified against {evidence_ref}"
+  },
+  "never_in_sections": [
+    "terms.hash",
+    "entity.human_contact"
+  ],
+  "receipt_order": [
+    "declaration_hash",
+    "terms_hash",
+    "bound_at",
+    "worksheet_ref",
+    "kernel_checksum",
+    "pinned_kernel_version"
+  ],
+  "slots": {
+    "template_version": "template",
+    "pinned_kernel_version": "receipt",
+    "declaration_hash": "receipt",
+    "terms_hash": "receipt",
+    "bound_at": "receipt",
+    "worksheet_ref": "receipt",
+    "kernel_checksum": "receipt",
+    "channel_name": "context",
+    "account_name": "context",
+    "witness_name": "context.witness",
+    "cvs_receipt_reference": "context.witness",
+    "consented_by": "context.consent",
+    "consented_at": "context.consent",
+    "consent_text — the exact words agreed at bind time, verbatim": "context.consent.consent_text",
+    "terms exact text — quoted byte-for-byte; this is the text the terms fingerprint covers": "terms_exact",
+    "declaration fingerprint, short form": "declaration_hash_short",
+    "n": "page",
+    "m": "pages"
+  },
+  "declaration_hash_short_length": 16
+}

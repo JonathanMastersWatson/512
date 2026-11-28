@@ -1,0 +1,236 @@
+[HEADER#0]
+512 AGREEMENT
+
+[HEADER/artifact_name]
+The Machine Speed Papers — Series
+
+[HEADER#2]
+Template 0.5 · Kernel 512-kernel/1.3.2
+
+[status]
+Unwitnessed declaration. Not a countersigned agreement.
+
+[HEADER#4]
+Channel: The Machine Speed Papers — Series · Account: Jon Watson
+
+[HEADER/declaration_hash]
+Declaration fingerprint: 842d0cfebccd7a7fe180d10715291976598386d9406c113a3f7889fb53fd8929
+
+[heading:THE PARTIES]
+THE PARTIES
+
+[THE PARTIES#0]
+This agreement is made by Jon Watson (Individual, Ontario, Canada) for The Machine Speed Papers — Series.
+
+[THE PARTIES#1]
+Those who may deal under it: Individual.
+
+[heading:1 · ACCOUNTABILITY]
+1 · ACCOUNTABILITY
+
+[1 · ACCOUNTABILITY#0]
+One named party stands behind this agreement and answers for it.
+
+[1 · ACCOUNTABILITY#1]
+No one else is bound by it, and no one else may claim under it.
+
+[artifact_name]
+The offering: The Machine Speed Papers — Series
+
+[accountable_party]
+The party who answers: Jon Watson
+
+[authority_basis]
+They act by right of: Owned
+
+[identity_verification]
+Their name is checked by: self_asserted
+
+[entity.legal_type]
+Kind of entity: Individual
+
+[entity.jurisdiction]
+Land whose law holds them: Ontario, Canada
+
+[entity.registration_number]
+Registration number: Not stated.
+
+[identity.lei]
+LEI: Not stated.
+
+[identity.duns]
+DUNS: Not stated.
+
+[entity.registered_address]
+Registered address: 12 Cedar Avenue, Toronto, Ontario, M4E 1k2, Canada
+
+[entity.accountable_human]
+The human who answers: Jon Watson
+
+[entity.business_license]
+Business licence: Not stated.
+
+[rights.chain_of_title_hash]
+Chain of title, by fingerprint: Not stated.
+
+[content.editorial_policy_hash]
+Editorial policy, by fingerprint: Not stated.
+
+[content.corrections_log]
+Corrections log: Not stated.
+
+[rights.ip_disputes]
+Disputes over rights: None declared
+
+[heading:2 · PARTICIPATION]
+2 · PARTICIPATION
+
+[2 · PARTICIPATION#0]
+Only those who meet what is set out here may take part.
+
+[2 · PARTICIPATION#1]
+The door is the same for all who meet it.
+
+[access]
+Who may come in: Open to all
+
+[access.identity_requirement]
+Proof of name asked for: Declared identity
+
+[access.geographic_restrictions]
+Lands shut out: Not stated.
+
+[access.approval_sla]
+Word on a request comes within: Not stated.
+
+[access.sanctions_screening]
+Screening against sanctions lists: Not applicable
+
+[heading:3 · EXIT]
+3 · EXIT
+
+[3 · EXIT#0]
+Either side may leave. Leaving must be clean: word given in time, and the record of what was done stays whole.
+
+[exit_notice]
+How to leave: Email the human; effective on receipt; past receipts stay valid.
+
+[counterparty_exit_path]
+The way out for the other side: leave, turn off the connection. Leaving is voluntary whenever you want.
+
+[exit.notice_period_days]
+Days of warning owed: Not stated.
+
+[attestation.prior_records]
+Past receipts remain verifiable. Withdrawal is forward-only and never rewrites history.
+
+[heading:4 · TERMS]
+4 · TERMS
+
+[4 · TERMS#0]
+The terms are part of this agreement. The copy quoted in full below is the copy that counts.
+
+[terms.counterparty_class]
+Those who may deal: Individual
+
+[terms.equality]
+Fair dealing — the same terms for all: Identical for all parties
+
+[terms.version+terms.reference_uri]
+The terms: version v1.0, held at https://512-handshake.replit.app/api/handshake/terms/cbea15f1-76fa-44a7-98b7-eb0a417c17e6.
+
+[heading:5 · CHANGE NOTICE]
+5 · CHANGE NOTICE
+
+[5 · CHANGE NOTICE#0]
+This agreement does not change in silence. A change counts only when word has been given ahead of time, in the way set out here.
+
+[change.notice_method]
+How word of a change is given: New terms version posted at the terms address before it takes effect
+
+[change.material_definition]
+What counts as a big change: Nothing counts as a big change
+
+[change.notice_period_days]
+Days of warning owed: Not stated.
+
+[change.changelog_url]
+The log of changes stands at: Not stated.
+
+[attestation.versioning]
+A rule change requires a new explicit version and notice through the stated method.
+
+[heading:6 · HUMAN ESCALATION]
+6 · HUMAN ESCALATION
+
+[6 · HUMAN ESCALATION#0]
+When the machines cannot settle a thing, a named human can be reached — and in the time set out here.
+
+[escalation_contact]
+Reach a human at: jonmwatson@gmail.com
+
+[support.response_sla]
+An answer comes within: Not stated.
+
+[support.coverage_hours]
+Hours when help stands ready: 9am to 5pm Toronto, Ontario, Canada. Eastern Standard Time
+
+[support.secondary_contact]
+Second name to reach: jonmwatson@verified-exchange.com
+
+[support.status_page_url]
+The state of the service stands at: Not stated.
+
+[attestation.failure_behavior]
+On failure, reveal governing rules, name the failed check and human contact, and do not serve or charge.
+
+[heading:7 · BINDING]
+7 · BINDING
+
+[7 · BINDING/consent_text]
+I, Jon Watson, take part willingly and bind these answers — and the declined details — as one agreement.
+
+[7 · BINDING/consented_by]
+Bound by: acc_jonathan_m_watson
+
+[7 · BINDING/consented_at]
+Bound at: 2026-11-15T20:50:53.077Z
+
+[7 · BINDING#3]
+What is not stated here is not promised.
+
+[heading:THE TERMS — EXACT TEXT]
+THE TERMS — EXACT TEXT
+
+[THE TERMS — EXACT TEXT/terms_exact]
+MY TERMS — The Machine Speed Papers — Series
+Version v1.0 — written from my own answers, 2026-11-15
+
+Who is accountable: Jon Watson. Authority basis: Owned.
+What I offer: The Machine Speed Papers — Series.
+Who may take part: Open to all.
+How a party leaves: Email the human; effective on receipt; past receipts stay valid.
+How changes are announced: New terms version posted at the terms address before it takes effect. Nothing changes silently.
+Which human answers: Jon Watson, jonmwatson@gmail.com
+What is not stated here is not promised.
+
+[heading:RETURN RECEIPT]
+RETURN RECEIPT
+
+[RETURN RECEIPT/declaration_hash]
+Declaration fingerprint: 842d0cfebccd7a7fe180d10715291976598386d9406c113a3f7889fb53fd8929
+
+[RETURN RECEIPT/terms_hash]
+Terms fingerprint: b2467b1f27369e4383e41858a279eddf420878cb23eb62f4ce8206b3c602ea1c
+
+[RETURN RECEIPT/bound_at]
+Bound at: 2026-11-15T20:50:54.954Z
+
+[RETURN RECEIPT/worksheet_ref]
+Worksheet reference: 64e9fd950c1645e968872c7f0b55a8421aa66c3daaea48793439616b8166ee02
+
+[RETURN RECEIPT/kernel_checksum]
+Kernel checksum: 188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7
+
+[RETURN RECEIPT/pinned_kernel_version]
+Kernel version: 512-kernel/1.3.2
