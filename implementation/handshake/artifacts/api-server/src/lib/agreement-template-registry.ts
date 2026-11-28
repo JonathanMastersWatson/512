@@ -16,10 +16,24 @@ export const loadRegistry = (dir = canonDir()): readonly RegistryEntry[] =>
 export const AGREEMENT_TEMPLATE_REGISTRY = loadRegistry();
 export type AgreementSnapshot = Snapshot & { agreement_context?: AgreementContext | CanonContext };
 
-export function ofRecordTemplate(registry = AGREEMENT_TEMPLATE_REGISTRY) {
-  const selected = registry.filter(t => t.status === "OF RECORD");
-  if (selected.length !== 1) throw new Error("AGREEMENT_TEMPLATE_REGISTRY_INVALID: exactly one OF RECORD required.");
-  return selected[0];
+/**
+ * A bind's path, read from the bind itself. Only the headless path preserves the consent that the
+ * verified launch envelope carried (headless-bind.ts builds agreement_context server-side from the
+ * signed envelope); a browser completion's snapshot carries none, and its request schema strips
+ * any such key. No other selection input exists.
+ */
+export const BIND_PATHS = ["headless", "browser_completion"] as const;
+export type BindPath = typeof BIND_PATHS[number];
+export const bindPath = (snapshot: AgreementSnapshot): BindPath =>
+  (snapshot.agreement_context as { consent?: unknown } | undefined)?.consent ? "headless" : "browser_completion";
+
+/** The template OF RECORD for a bind path. Exactly one per path; an entry with no scope covers every path. */
+export function ofRecordTemplate(registry = AGREEMENT_TEMPLATE_REGISTRY, path: BindPath = "browser_completion") {
+  for (const p of BIND_PATHS) {
+    const n = registry.filter(t => t.status === "OF RECORD" && (!t.scope || t.scope.bind_paths.includes(p))).length;
+    if (n !== 1) throw new Error(`AGREEMENT_TEMPLATE_REGISTRY_INVALID: exactly one OF RECORD required for ${p} binds.`);
+  }
+  return registry.find(t => t.status === "OF RECORD" && (!t.scope || t.scope.bind_paths.includes(path)))!;
 }
 /** OF RECORD, and either a recorded legal-review PASS or the operator's recorded promotion with review DEFERRED. */
 export function requireBindingTemplate(version: string, registry = AGREEMENT_TEMPLATE_REGISTRY) {
@@ -31,14 +45,16 @@ export function requireBindingTemplate(version: string, registry = AGREEMENT_TEM
   return t;
 }
 /**
- * New binds only. Under the incumbent this is byte-identical to generateDocuments. Under a canon
+ * New binds only. The template is the one OF RECORD for the bind's own path. A canon refusal is
+ * thrown by name: it never falls back to another template.
+ * Under the incumbent this is byte-identical to generateDocuments. Under a canon
  * version the PDF is the canon render of the same record, exact terms and signed consent; the JSON,
  * the receipt and every hash are unchanged. Filed agreements are never re-rendered.
  */
 export function makeOfRecordGenerator(registry: readonly RegistryEntry[] = AGREEMENT_TEMPLATE_REGISTRY,
-  dirs: { canon?: string; assets?: string } = {}) {
+  dirs: { canon?: string } = {}) {
   return (async (snapshot: AgreementSnapshot) => {
-    const template = requireBindingTemplate(ofRecordTemplate(registry).version, registry);
+    const template = requireBindingTemplate(ofRecordTemplate(registry, bindPath(snapshot)).version, registry);
     const documents = await generateDocuments(snapshot);
     if (template.renderer === "incumbent") return documents;
     if (template.renderer !== "canon")

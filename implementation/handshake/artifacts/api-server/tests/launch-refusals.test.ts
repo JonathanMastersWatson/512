@@ -143,6 +143,9 @@ test("launch-route refusal table: every refusal is a stable code and one plain s
     await expect("Door 2 terms unreachable", 422, "HANDSHAKE_TERMS_UNAVAILABLE",
       () => launch(claims({ ...answers(), "terms.reference_uri": "https://127.0.0.1/terms", "terms.version": "v1" })));
     await expect("kernel refuses the bind", 422, "HANDSHAKE_KERNEL_REFUSED", () => { flags.compile = false; return launch(); });
+    await expect("headless bind declaring a sensitive identifier the kernel did not retain (template 0.5)", 422,
+      "AGREEMENT_IDENTIFIER_VALUE_NOT_RETAINED", () => launch(claims({ ...answers(),
+        "entity.registration_number": { identifier: "PRIVATE-REFUSAL-ID", verification: "verified", evidence_ref: "publisher:registry-check" } })));
     await expect("documents could not be stored after bind", 422, "HANDSHAKE_DOCUMENTS_FAILED", () => { flags.gcsFail = "agreements"; return launch(); });
     // 500 — unexpected
     await expect("storage service error before bind", 500, "HANDSHAKE_OPERATION_FAILED", () => { flags.gcsFail = "terms"; return launch(); });

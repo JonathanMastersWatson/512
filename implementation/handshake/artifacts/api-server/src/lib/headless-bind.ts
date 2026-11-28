@@ -12,6 +12,7 @@ import { storeGeneratedTerms, storeArtifact } from "./agreement-storage";
 import { retrieveTerms } from "./agreement-documents";
 import { type AgreementSnapshot } from "./agreement-template-registry";
 import { generateBindArtifacts } from "./agreement-vko";
+import { AgreementCanonError } from "./agreement-canon";
 import { returnBody } from "./return-delivery";
 
 async function fetchOwnTerms(uri: string): Promise<Buffer> {
@@ -157,6 +158,8 @@ export async function bindHeadlessly(id: string, launch: Launch, prepared: Retur
   } catch (error) {
     await pool.query(`UPDATE handshake_deliveries SET state='blocked',metadata=metadata || $2::jsonb WHERE id=$1`,
       [id, JSON.stringify({ message: "Headless agreement generation/storage failed; bound snapshot preserved. Not filed in VEX." })]);
+    // A template refusal is spoken by its own name (e.g. AGREEMENT_IDENTIFIER_VALUE_NOT_RETAINED); never papered over.
+    if (error instanceof AgreementCanonError) throw new DeliveryError(422, error.message, error.code);
     throw new DeliveryError(422, error instanceof DeliveryError ? error.message : "Headless agreement generation/storage failed; bound snapshot preserved. Not filed in VEX.",
       error instanceof DeliveryError && error.code ? error.code : "HANDSHAKE_DOCUMENTS_FAILED");
   }
