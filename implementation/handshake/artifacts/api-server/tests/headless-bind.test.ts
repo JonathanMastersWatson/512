@@ -167,7 +167,6 @@ test("headless signed HTTP launch binds, hosts terms and holds immutable documen
       const a = answers();
       assert.equal(Object.hasOwn(a, "entity.human_contact"), false);
       a["entity.legal_type"] = "Individual";
-      a["entity.registration_number"] = { identifier: "PRIVATE-SYNTHETIC-ID", verification: "verified", evidence_ref: "publisher:registry-check" };
       a["access.approval_sla"] = { metric: 2, as_of: "2026-11-14" };
       a["support.response_sla"] = { metric: 4, as_of: "2026-11-14" };
       const carried = { ...claims(a), channel_name: "Signed channel name", account_name: "Signed account name" };
@@ -189,7 +188,6 @@ test("headless signed HTTP launch binds, hosts terms and holds immutable documen
       assert.equal(stored.metadata.snapshot.agreement_context.account_name, "Signed account name");
       assert.deepEqual(stored.metadata.snapshot.agreement_context.consent, completed.c.consent);
       assert.equal(stored.metadata.snapshot.agreement_context.witnessing, "unwitnessed");
-      assert.equal(stored.metadata.snapshot.record.fields.find((f: any) => f.id === "entity.registration_number").value.identifier, undefined);
       const metric = (id: string) => stored.metadata.snapshot.record.fields.find((f: any) => f.id === id).value;
       assert.equal(metric("access.approval_sla").unit, "days");
       assert.equal(metric("support.response_sla").unit, "hours");
@@ -199,6 +197,17 @@ test("headless signed HTTP launch binds, hosts terms and holds immutable documen
       assert.equal(digest(bytes), stored.metadata.retrieval.sha256);
       assert.equal(bytes.toString("utf8"), stored.metadata.snapshot.terms.text);
       assert.ok(ownFetches >= 2); assert.equal(sends, 0); assert.equal(stored.next_attempt, null);
+    });
+    await t.test("a headless bind declaring a sensitive identifier is refused by name under 0.5 (value never retained, never printed)", async () => {
+      const a = answers();
+      a["entity.registration_number"] = { identifier: "PRIVATE-SYNTHETIC-ID", verification: "verified", evidence_ref: "publisher:registry-check" };
+      const refused = await launch(claims(a));
+      assert.equal(refused.result.status, 422, JSON.stringify(refused.result.body));
+      assert.equal((refused.result.body as any).code, "AGREEMENT_IDENTIFIER_VALUE_NOT_RETAINED");
+      const row = (await pool.query("SELECT * FROM handshake_deliveries WHERE handoff_id=$1", [refused.c.handoff_id])).rows[0];
+      if (row) {
+        assert.equal(row.metadata.artifacts, undefined);
+      }
     });
     await t.test("documents generated once, contain matching receipt, and exclude sensitive raw identifiers", async () => {
       const receipt = JSON.parse(stored.metadata.body).receipt;

@@ -53,7 +53,8 @@ export type FieldMap = {
 };
 export type RegistryEntry = {
   version: string; status: "OF RECORD" | "SUPERSEDED" | "PENDING REVIEW"; renderer: string;
-  canon_sha256?: string; field_map_sha256?: string;
+  canon_sha256?: string; field_map_sha256?: string; presentation_sha256?: string;
+  scope?: { bind_paths: string[]; reason?: string };
   decision: { by: string; date: string | null; text: string };
   legal_review: { state: string; required_before: string | null; reviewer: string | null; date: string | null; outcome: string | null };
   promotion?: Record<string, unknown>;
@@ -62,7 +63,6 @@ export type RegistryEntry = {
 const bundled = import.meta.url.endsWith("/index.mjs");
 /** The canon folder; in the bundled build, the build-generated, hash-verified copy beside index.mjs. */
 export const canonDir = () => fileURLToPath(new URL(bundled ? "./agreement-template/" : "../../../../agreement-template/", import.meta.url));
-const defaultAssets = () => fileURLToPath(new URL(bundled ? "./assets/" : "../../assets/", import.meta.url));
 
 /** The registry is the one JSON block in VERSIONS.md. */
 export function parseRegistry(versionsMarkdown: string): RegistryEntry[] {
@@ -176,15 +176,38 @@ function validateCanon(model: CanonModel, map: FieldMap) {
 }
 
 /** Load the canon folder and the registry entry whose recorded hashes match it. */
+export type Presentation = {
+  format: string;
+  page: { width: number; height: number; margin_x: number; margin_top: number; footer_baseline: number };
+  colors: Record<"ground" | "ink" | "ink_secondary" | "rule", string>;
+  fonts: Record<"regular" | "semibold", { file: string; sha256: string }>;
+  styles: Record<"title" | "identity" | "heading" | "body" | "bold" | "quote" | "footer",
+    { font: "regular" | "semibold"; size: number; leading: number; align: "left" | "center"; tracking: number; color?: "ink_secondary" }>;
+  rules: { width: number; color: "rule"; under_title: boolean; between_parts: boolean; above_footer: boolean };
+  spacing: { paragraph_gap: number; part_gap_above_rule: number; rule_to_heading: number; after_block: number; footer_rule_gap: number };
+};
+/** The dress is the one JSON block in PRESENTATION.md. */
+export function parsePresentation(markdown: string): Presentation {
+  const blocks = [...markdown.matchAll(/^```json\n([\s\S]*?)\n```$/gm)];
+  if (blocks.length !== 1) return fail("AGREEMENT_PRESENTATION_INVALID", "PRESENTATION.md must hold exactly one ```json block.");
+  const p = JSON.parse(blocks[0][1]) as Presentation;
+  if (p.format !== "512-agreement-presentation/1") fail("AGREEMENT_PRESENTATION_INVALID", "Unknown presentation format.");
+  return p;
+}
+
+/** Load the canon folder and the registry entry whose recorded hashes match it: words, map and dress. */
 export async function loadCanon(version: string, dir = canonDir()) {
-  const [canon, mapBytes, versions] = await Promise.all([
-    readFile(`${dir}/CANON.md`), readFile(`${dir}/FIELD-MAP.json`), readFile(`${dir}/VERSIONS.md`, "utf8")]);
+  const [canon, mapBytes, versions, presentationBytes] = await Promise.all([
+    readFile(`${dir}/CANON.md`), readFile(`${dir}/FIELD-MAP.json`), readFile(`${dir}/VERSIONS.md`, "utf8"),
+    readFile(`${dir}/PRESENTATION.md`)]);
   const entry = parseRegistry(versions).find(e => e.version === version && e.renderer === "canon")
     ?? fail("AGREEMENT_TEMPLATE_UNKNOWN", `No canon version ${version} in VERSIONS.md.`);
-  if (entry.canon_sha256 !== sha256(canon) || entry.field_map_sha256 !== sha256(mapBytes))
-    fail("AGREEMENT_CANON_DRIFT", `CANON.md or FIELD-MAP.json differs from the hashes recorded for ${version}; register a new version.`);
+  if (entry.canon_sha256 !== sha256(canon) || entry.field_map_sha256 !== sha256(mapBytes)
+    || entry.presentation_sha256 !== sha256(presentationBytes))
+    fail("AGREEMENT_CANON_DRIFT", `CANON.md, FIELD-MAP.json or PRESENTATION.md differs from the hashes recorded for ${version}; register a new version.`);
   const map = JSON.parse(mapBytes.toString("utf8")) as FieldMap;
-  return { entry, map, model: parseCanon(canon.toString("utf8"), map) };
+  const presentation = parsePresentation(presentationBytes.toString("utf8"));
+  return { entry, map, presentation, model: parseCanon(canon.toString("utf8"), map) };
 }
 
 // ---------- slot substitution ----------
@@ -222,7 +245,7 @@ function fieldText(field: BindField | undefined, id: string, label: string, map:
 }
 
 export async function planCanonAgreement(input: CanonRenderInput, version = "0.5", dir = canonDir()) {
-  const { map, model } = await loadCanon(version, dir);
+  const { map, model, presentation } = await loadCanon(version, dir);
   const { record, termsText, context } = input;
   if (!Number.isFinite(Date.parse(record.bound_at))) fail("AGREEMENT_BOUND_AT_INVALID", "bound_at");
   let statusLine: string;
@@ -310,43 +333,44 @@ export async function planCanonAgreement(input: CanonRenderInput, version = "0.5
       }
     });
   }
-  return { version, blocks, fallbacks, channel, account, termsHeading: map.grammar.frame.terms_exact, footer: (n: number, m: number) =>
+  return { version, blocks, fallbacks, channel, account, presentation, dir, termsHeading: map.grammar.frame.terms_exact, footer: (n: number, m: number) =>
     model.footer.replace(SLOT, (_, slot: string) => slot === "n" ? String(n) : slot === "m" ? String(m) : value(slot)) };
 }
 
-// ---------- PDF ----------
-const FONT_PINS = {
-  regular: "8f2c103bfa3fd5de71f1b92b18f21906b5a26871fb7e19a9a4c9af539c3cc7ab",
-  bold: "847b33e13925f19ff87e4d934d6b3cf7cac35ce16424f6f670e40c2f377cf2df",
-};
-export async function renderCanonAgreementPdf(input: CanonRenderInput, version = "0.5",
-  dirs: { canon?: string; assets?: string } = {}) {
+// ---------- PDF: the dress (PRESENTATION.md) ----------
+const color = (hex: string) => rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255);
+export async function renderCanonAgreementPdf(input: CanonRenderInput, version = "0.5", dirs: { canon?: string } = {}) {
   const plan = await planCanonAgreement(input, version, dirs.canon ?? canonDir());
-  const assets = dirs.assets ?? defaultAssets();
+  const dress = plan.presentation;
   const pdf = await PDFDocument.create({ updateMetadata: false }); // no render-clock dates
   pdf.registerFontkit(fontkit);
-  const [regularBytes, boldBytes] = await Promise.all([
-    readFile(`${assets}/agreement-font-regular.ttf`), readFile(`${assets}/agreement-font-bold.ttf`)]);
-  if (sha256(regularBytes) !== FONT_PINS.regular || sha256(boldBytes) !== FONT_PINS.bold)
-    fail("AGREEMENT_FONT_PIN_MISMATCH", "Agreement font bytes changed; release a new template version.");
-  const regular = await pdf.embedFont(regularBytes, { subset: true });
-  const bold = await pdf.embedFont(boldBytes, { subset: true });
+  const fontBytes = await Promise.all((["regular", "semibold"] as const).map(async key => {
+    const bytes = await readFile(`${plan.dir}/${dress.fonts[key].file}`);
+    if (sha256(bytes) !== dress.fonts[key].sha256)
+      fail("AGREEMENT_FONT_PIN_MISMATCH", `${dress.fonts[key].file} differs from PRESENTATION.md; release a new template version.`);
+    return bytes;
+  }));
+  const fonts = { regular: await pdf.embedFont(fontBytes[0], { subset: true }), semibold: await pdf.embedFont(fontBytes[1], { subset: true }) };
   pdf.setTitle(plan.blocks.find(b => b.style === "title")?.text ?? fail("AGREEMENT_CANON_INVALID", "title"));
   pdf.setCreator(`512 Agreement canon template ${plan.version}`);
   pdf.setProducer(`512 Handshake / pdf-lib / template ${plan.version}`);
   const bound = new Date(input.record.bound_at);
   pdf.setCreationDate(bound); pdf.setModificationDate(bound);
-  const supported = new Set(regular.getCharacterSet());
+  const supported = new Set([...fonts.regular.getCharacterSet()].filter(c => fonts.semibold.getCharacterSet().includes(c)));
   const content = [...plan.blocks.map(b => b.text), plan.footer(9999, 9999)].join("\n");
   for (const char of content) if (!["\n", "\r"].includes(char) && !supported.has(char.codePointAt(0)!))
     fail("AGREEMENT_FONT_UNSUPPORTED", `Unsupported code point U+${char.codePointAt(0)!.toString(16)}; no substitution.`);
-  const width = 507, top = 795;
-  const wrap = (text: string, font: typeof regular, size: number) => {
+  const { width: W, height: H, margin_x: X, margin_top: TOP, footer_baseline: FOOT } = dress.page;
+  const measure = W - 2 * X, ink = color(dress.colors.ink), rule = color(dress.colors.rule);
+  type Style = Presentation["styles"][keyof Presentation["styles"]];
+  const textWidth = (text: string, s: Style) =>
+    fonts[s.font].widthOfTextAtSize(text, s.size) + s.tracking * s.size * Math.max(0, [...text].length - 1);
+  const wrap = (text: string, s: Style) => {
     const lines: string[] = []; // visual wrapping only; the plan's text is never rewritten
     for (const line of text.split(/\r\n|\n|\r/)) {
       let segment = "";
       for (const char of line) {
-        if (font.widthOfTextAtSize(segment + char, size) > width) {
+        if (textWidth(segment + char, s) > measure) {
           const boundary = segment.lastIndexOf(" ");
           if (boundary > 0) { lines.push(segment.slice(0, boundary + 1)); segment = segment.slice(boundary + 1); }
           else { lines.push(segment); segment = ""; }
@@ -357,28 +381,47 @@ export async function renderCanonAgreementPdf(input: CanonRenderInput, version =
     }
     return lines;
   };
-  const style = {
-    title: { font: bold, size: 19, lead: 24 }, heading: { font: bold, size: 12, lead: 18 },
-    body: { font: regular, size: 10, lead: 14 }, bold: { font: bold, size: 10, lead: 14 }, quote: { font: regular, size: 10, lead: 14 },
-  } as const;
-  const footerTop = 30 + (wrap(plan.footer(9999, 9999), regular, 8).length - 1) * 10;
-  let page = pdf.addPage([595.28, 841.89]), y = top;
-  const newPage = () => { page = pdf.addPage([595.28, 841.89]); y = top; };
-  for (const block of plan.blocks) {
-    const s = style[block.style];
-    if (block.gap && y < top) y -= block.style === "heading" ? 10 : 7;
-    if (block.style === "heading" && y < 110) newPage();
-    for (const line of wrap(block.text, s.font, s.size)) {
-      if (y < footerTop + 30) newPage();
-      page.drawText(line, { x: 44, y, size: s.size, font: s.font, color: rgb(0.08, 0.12, 0.12) });
-      y -= s.lead;
+  const draw = (page: ReturnType<typeof pdf.addPage>, line: string, x: number, y: number, s: Style) => {
+    const c = s.color ? color(dress.colors[s.color]) : ink;
+    if (!s.tracking) { page.drawText(line, { x, y, size: s.size, font: fonts[s.font], color: c }); return; }
+    for (const char of line) { // letterspacing: each glyph placed at its measured advance plus the tracking
+      page.drawText(char, { x, y, size: s.size, font: fonts[s.font], color: c });
+      x += fonts[s.font].widthOfTextAtSize(char, s.size) + s.tracking * s.size;
     }
-    y -= 2;
-  }
+  };
+  const hairline = (page: ReturnType<typeof pdf.addPage>, y: number) =>
+    page.drawLine({ start: { x: X, y }, end: { x: W - X, y }, thickness: dress.rules.width, color: rule });
+  const footerStyle = dress.styles.footer;
+  const footerTop = FOOT + (wrap(plan.footer(9999, 9999), footerStyle).length - 1) * footerStyle.leading;
+  const floor = footerTop + footerStyle.size + dress.spacing.footer_rule_gap * 2 + dress.styles.body.leading;
+  const newPage = () => {
+    const page = pdf.addPage([W, H]);
+    page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: color(dress.colors.ground) }); // cream ground, edge to edge
+    return page;
+  };
+  let page = newPage(), y = H - TOP;
+  const firstHeading = plan.blocks.findIndex(b => b.style === "heading");
+  plan.blocks.forEach((block, index) => {
+    const header = index < firstHeading, s = block.style === "title" ? dress.styles.title
+      : header ? dress.styles.identity : dress.styles[block.style];
+    if (block.style === "heading") {
+      if (y < floor + 3 * dress.styles.body.leading) { page = newPage(); y = H - TOP; }
+      else if (dress.rules.between_parts) { y -= dress.spacing.part_gap_above_rule; hairline(page, y + s.size); }
+      y -= dress.spacing.rule_to_heading;
+    } else if (block.gap && y < H - TOP) y -= dress.spacing.paragraph_gap;
+    for (const line of wrap(block.text, s)) {
+      if (y < floor) { page = newPage(); y = H - TOP; }
+      draw(page, line, s.align === "center" ? (W - textWidth(line, s)) / 2 : X, y, s);
+      y -= s.leading;
+    }
+    y -= dress.spacing.after_block;
+    if (block.style === "title" && dress.rules.under_title) { hairline(page, y + s.leading / 2); y -= dress.spacing.rule_to_heading; }
+  });
   const pages = pdf.getPages();
   pages.forEach((p, index) => {
-    for (const [i, line] of wrap(plan.footer(index + 1, pages.length), regular, 8).entries())
-      p.drawText(line, { x: 44, y: footerTop - i * 10, font: regular, size: 8 });
+    if (dress.rules.above_footer) hairline(p, footerTop + footerStyle.size + dress.spacing.footer_rule_gap);
+    for (const [i, line] of wrap(plan.footer(index + 1, pages.length), footerStyle).entries())
+      draw(p, line, X, footerTop - i * footerStyle.leading, footerStyle);
   });
   // PDF text operators are not plaintext bytes: the exact UTF-8 terms are also embedded as a quotation.
   await pdf.attach(Buffer.from(input.termsText, "utf8"), "terms-exact.txt", {

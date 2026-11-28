@@ -1,8 +1,33 @@
 # THE 512 AGREEMENT — CANON CHANGELOG
 
-Every revision to the canon (`CANON.md`, `FIELD-MAP.json`) and every registry act
-(`VERSIONS.md`), newest first. A wording change is an edit to `CANON.md`, a new
-version entry in `VERSIONS.md` carrying the new file hashes, and an entry here.
+Every revision to the canon (`CANON.md`, `FIELD-MAP.json`, `PRESENTATION.md` and its
+fonts) and every registry act (`VERSIONS.md`), newest first. A change to the words or
+the dress is an edit there, a new version entry in `VERSIONS.md` carrying the new file
+hashes, and an entry here.
+
+## 2026-11-28 — 0.5 promoted for headless binds; dressed in the parchment presentation
+
+- Registry act (operator decision 2026-11-28): 0.5 is OF RECORD for headless binds,
+  that is, launch-envelope binds from VEX PRIME that carry the signed consent in the
+  envelope's metadata. The incumbent stays OF RECORD for browser completions.
+  Reason: browser completions carry no signed consent, and a valued sensitive
+  identifier the pinned kernel did not retain cannot be rendered under 0.5. Each
+  blocker is named against the path it blocks in `VERSIONS.md`. On the headless path
+  that second blocker is a named refusal (`AGREEMENT_IDENTIFIER_VALUE_NOT_RETAINED`),
+  never a fallback to the incumbent. Legal review stays DEFERRED, required before
+  go-live, not waived.
+- Selection: a bind's path is read from the bind itself (the signed consent preserved
+  with its snapshot, or none). The registry now holds exactly one OF RECORD version per
+  bind path.
+- Dress (operator ruling 2026-11-28): `PRESENTATION.md` added, with the parchment
+  presentation and the Fraunces faces it embeds (`fonts/`, SIL OFL 1.1). SHA-256
+  `4c9e9c7877766b2315015a82ba0d160a5ed857af300ef84f03826b38774da219`, recorded on
+  0.5. This amends 0.5 before any agreement was filed under it: 0.5 was not of record
+  for any path until this entry. The dress changes no word. `CANON.md` and
+  `FIELD-MAP.json` are unchanged, and the plan text of the golden render is
+  byte-identical. The golden PDF was re-struck under the dress.
+- From here on, a change to `CANON.md`, `FIELD-MAP.json` or `PRESENTATION.md` is a new
+  template version.
 
 ## 2026-11-28 — 0.5 registered (PENDING REVIEW, promotion blocked)
 

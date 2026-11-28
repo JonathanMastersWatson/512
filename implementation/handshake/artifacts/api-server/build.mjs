@@ -126,7 +126,8 @@ globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
   const canonSource = path.join(artifactDir, "../../agreement-template"), canonCopy = path.join(distDir, "agreement-template");
   await cp(canonSource, canonCopy, { recursive: true });
   const sha = async (file) => createHash("sha256").update(await readFile(file)).digest("hex");
-  for (const name of (await readdir(canonSource)).sort()) {
+  for (const name of (await readdir(canonSource, { recursive: true, withFileTypes: true }))
+    .filter(e => e.isFile()).map(e => path.relative(canonSource, path.join(e.parentPath, e.name))).sort()) {
     const [a, b] = [await sha(path.join(canonSource, name)), await sha(path.join(canonCopy, name))];
     if (a !== b) throw new Error(`Agreement canon copy differs from source: ${name}`);
     console.log(`agreement-template/${name} sha256 ${a} (copy verified)`);

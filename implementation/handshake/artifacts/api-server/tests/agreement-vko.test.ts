@@ -128,7 +128,6 @@ test("bind and supplement paths (in-memory storage, real database)", async t => 
         exit_notice: "Email the human; effective on receipt; past receipts stay valid.", counterparty_exit_path: "Email the human to cancel.",
         "terms.counterparty_class": "Individual", "terms.equality": "Identical for all parties",
         "change.notice_method": "Email to all parties", escalation_contact: "operator@example.org",
-        "entity.registration_number": { identifier: "PRIVATE-SYNTHETIC-ID", verification: "verified", evidence_ref: "publisher:registry-check" },
         "terms.reference_uri": "https://publisher.example.org/terms", "terms.version": "publisher-v3",
       };
       const launch = { handoff_id: handoff, return_destination: `https://prime.example.org/api/vex/worksheet/handoffs/${handoff}/return`,
@@ -147,9 +146,30 @@ test("bind and supplement paths (in-memory storage, real database)", async t => 
       const composed = JSON.parse(objects.get(vko.objectPath)!.toString("utf8"));
       assert.equal(composed.x_512_vko.issued_artifacts.pdf.sha256, pdf.sha256);
       assert.equal(composed.x_512_vko.issued_artifacts.json.sha256, json.sha256);
-      assert.equal(JSON.stringify(composed).includes("PRIVATE-SYNTHETIC-ID"), false);
-      assert.match(composed.claims.find((c: any) => c.x_field_id === "entity.registration_number").statement,
-        /not retained in the binding record/);
+    });
+
+    await t.test("headless bind with a sensitive identifier the kernel did not retain: refused by name under 0.5, no artifacts", async () => {
+      const handoff = randomUUID(), iat = Math.floor(Date.now() / 1000), id = randomUUID(); ids.push(id);
+      const answers: Record<string, unknown> = {
+        ...Object.fromEntries(CORE_FIELDS.filter(f => f.tier === "DEEP" && f.id !== "entity.human_contact").map(f => [f.id, { declined: true }])),
+        artifact_name: "VKO synthetic channel", accountable_party: "Synthetic publisher", authority_basis: "Owned",
+        identity_verification: "self_asserted", access: "Open to all",
+        exit_notice: "Email the human; effective on receipt; past receipts stay valid.", counterparty_exit_path: "Email the human to cancel.",
+        "terms.counterparty_class": "Individual", "terms.equality": "Identical for all parties",
+        "change.notice_method": "Email to all parties", escalation_contact: "operator@example.org",
+        "entity.registration_number": { identifier: "PRIVATE-SYNTHETIC-ID", verification: "verified", evidence_ref: "publisher:registry-check" },
+        "terms.reference_uri": "https://publisher.example.org/terms", "terms.version": "publisher-v3",
+      };
+      const launch = { handoff_id: handoff, return_destination: `https://prime.example.org/api/vex/worksheet/handoffs/${handoff}/return`,
+        aud: "512-handshake" as const, iat, exp: iat + 1800, jti: randomUUID(), declaration_complete: true, answers,
+        consent: { consent_given: true as const, consent_text: "I consent.", consented_at: new Date().toISOString(),
+          consented_by: "Synthetic publisher", onboarding_non_coercive: true } };
+      await pool.query(`INSERT INTO handshake_deliveries (id,handoff_id,launch_jti,access_hash,state,metadata)
+        VALUES ($1,$2,$3,$4,'generating',$5)`, [id, handoff, launch.jti, sha(randomUUID()), { launch }]);
+      await assert.rejects(bindHeadlessly(id, launch as never, prepareHeadless(launch as never), async () => "Publisher terms v3.\n"),
+        (e: any) => e.status === 422 && e.code === "AGREEMENT_IDENTIFIER_VALUE_NOT_RETAINED");
+      const row = (await pool.query("SELECT * FROM handshake_deliveries WHERE id=$1", [id])).rows[0];
+      assert.equal(row.metadata.artifacts, undefined);
     });
 
     await t.test("handoff 826204a4: supplementary VKO composed from the filed record, outside the 24-hour window", async () => {
