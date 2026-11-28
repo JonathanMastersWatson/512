@@ -11,13 +11,14 @@ export const receiptSchema = z.object({
   worksheet_ref: hex, kernel_checksum: hex, pinned_kernel_version: z.string().min(1),
 }).strict();
 export type Receipt = z.infer<typeof receiptSchema>;
+/** A spoken refusal: HTTP status, one plain sentence, and a stable machine code. */
 export class DeliveryError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public code?: string) { super(message); }
 }
 export const digest = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 export const publicKey = (raw: string) => {
   if (!/^[A-Za-z0-9_-]{43}$/.test(raw) || Buffer.from(raw, "base64url").length !== 32)
-    throw new DeliveryError(503, "Ed25519 public-key configuration is invalid.");
+    throw new DeliveryError(503, "Ed25519 public-key configuration is invalid.", "HANDSHAKE_PRIME_KEY_INVALID");
   return createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: raw }, format: "jwk" });
 };
 export const launchClaims = z.object({
@@ -75,7 +76,7 @@ export function verifyHandoffStatus(envelope: string, handoffId: string, request
 export function verifyLaunch(envelope: string, options: { key?: string; origin?: string; now?: number } = {}): Launch {
   const rawKey = options.key ?? process.env.VEX_PRIME_LAUNCH_PUBLIC_KEY;
   const origin = options.origin ?? process.env.VEX_PRIME_RETURN_ORIGIN;
-  if (!rawKey || !origin) throw new DeliveryError(503, "VEX launch trust is not configured.");
+  if (!rawKey || !origin) throw new DeliveryError(503, "VEX launch trust is not configured.", "HANDSHAKE_PRIME_TRUST_NOT_CONFIGURED");
   try {
     const parts = envelope.split(".");
     if (parts.length !== 3 || parts.some(p => !/^[A-Za-z0-9_-]+$/.test(p))) throw new Error();
@@ -95,7 +96,7 @@ export function verifyLaunch(envelope: string, options: { key?: string; origin?:
     return claims;
   } catch (e) {
     if (e instanceof DeliveryError && e.status === 503) throw e;
-    throw new DeliveryError(401, "Invalid, expired or substituted VEX launch.");
+    throw new DeliveryError(401, "Invalid, expired or substituted VEX launch.", "HANDSHAKE_LAUNCH_INVALID");
   }
 }
 export function signingKey(): KeyObject {

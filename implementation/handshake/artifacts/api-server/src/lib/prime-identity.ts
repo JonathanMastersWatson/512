@@ -24,7 +24,7 @@ export async function resolvePrimeTrust(configuration: Configuration = process.e
     if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash)
       throw new Error();
   } catch {
-    throw new DeliveryError(503, "VEX_PRIME_URL is malformed; expected an HTTPS base URL.");
+    throw new DeliveryError(503, "VEX_PRIME_URL is malformed; expected an HTTPS base URL.", "HANDSHAKE_PRIME_URL_INVALID");
   }
   const endpoint = `${base.href.replace(/\/+$/, "")}/api/platform/identity`;
   let response: Response;
@@ -35,7 +35,7 @@ export async function resolvePrimeTrust(configuration: Configuration = process.e
     });
     if (!response.ok) throw new Error();
   } catch {
-    throw new DeliveryError(503, "VEX PRIME identity is unreachable; platform verification refused.");
+    throw new DeliveryError(503, "VEX PRIME identity is unreachable; platform verification refused.", "HANDSHAKE_PRIME_IDENTITY_UNREACHABLE");
   }
   let identity: z.infer<typeof identitySchema>;
   try {
@@ -61,15 +61,15 @@ export async function resolvePrimeTrust(configuration: Configuration = process.e
     if (parsed.protocol !== "https:" || parsed.origin !== identity.origin
       || fingerprint(identity.public_key) !== identity.fingerprint) throw new Error();
   } catch {
-    throw new DeliveryError(503, "VEX PRIME identity is malformed (including unavailable key or invalid fingerprint); platform verification refused.");
+    throw new DeliveryError(503, "VEX PRIME identity is malformed (including unavailable key or invalid fingerprint); platform verification refused.", "HANDSHAKE_PRIME_IDENTITY_MALFORMED");
   }
   if (origin && identity.origin !== origin)
-    throw new DeliveryError(503, `VEX_PRIME_RETURN_ORIGIN mismatch: configured "${origin}", fetched "${identity.origin}".`);
+    throw new DeliveryError(503, `VEX_PRIME_RETURN_ORIGIN mismatch: configured "${origin}", fetched "${identity.origin}".`, "HANDSHAKE_PRIME_IDENTITY_MISMATCH");
   if (key && !Buffer.from(key, "base64url").equals(Buffer.from(identity.public_key, "base64url")))
-    throw new DeliveryError(503, `VEX_PRIME_LAUNCH_PUBLIC_KEY mismatch: configured fingerprint ${fingerprint(key)}, fetched fingerprint ${fingerprint(identity.public_key)}.`);
+    throw new DeliveryError(503, `VEX_PRIME_LAUNCH_PUBLIC_KEY mismatch: configured fingerprint ${fingerprint(key)}, fetched fingerprint ${fingerprint(identity.public_key)}.`, "HANDSHAKE_PRIME_IDENTITY_MISMATCH");
   // With address-only configuration, the page cannot nominate a different origin.
   if (identity.origin !== base.origin)
-    throw new DeliveryError(503, `VEX_PRIME_URL origin mismatch: configured "${base.origin}", fetched "${identity.origin}".`);
+    throw new DeliveryError(503, `VEX_PRIME_URL origin mismatch: configured "${base.origin}", fetched "${identity.origin}".`, "HANDSHAKE_PRIME_IDENTITY_MISMATCH");
   return { origin: origin || identity.origin, key: key || identity.public_key };
 }
 
@@ -78,7 +78,7 @@ export async function resolveVerificationTrust(configuration: Configuration = pr
   try {
     return registeredPrimeTrust(configuration) ?? await resolvePrimeTrust(configuration, fetcher);
   } catch (error) {
-    if (error instanceof PlatformRegistrationConflict) throw new DeliveryError(503, error.message);
+    if (error instanceof PlatformRegistrationConflict) throw new DeliveryError(503, error.message, "HANDSHAKE_PRIME_REGISTRATION_MISMATCH");
     throw error;
   }
 }

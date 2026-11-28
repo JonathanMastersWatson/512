@@ -19,14 +19,22 @@ export const ARTIFACT_CONTENT_TYPES: Readonly<Record<ArtifactKind, string>> = Ob
   vko: "application/json",
 });
 export type Artifact = { kind: ArtifactKind; artifact_id: string; sha256: string; bytes: number; content_type: string; objectPath: string };
+const STORAGE_NOT_CONFIGURED = "The 512 service's private storage location (PRIVATE_OBJECT_DIR) is not set to /<bucket>/<folder>; nothing was stored.";
 function file(path: string) {
   const match = /^\/([^/]+)\/(.+)$/.exec(path);
-  if (!match) throw new DeliveryError(503, "Private artifact storage is not configured.");
+  if (!match) throw new DeliveryError(503, STORAGE_NOT_CONFIGURED, "HANDSHAKE_PRIVATE_STORAGE_NOT_CONFIGURED");
   return client.bucket(match[1]).file(match[2]);
+}
+/** New objects are written only under a configured /<bucket>[/<folder>]; an absent value must not become a bucket name. */
+function privateObjectPath(suffix: string) {
+  const dir = process.env.PRIVATE_OBJECT_DIR?.replace(/\/+$/, "") ?? "";
+  if (!/^\/[^/]+(\/[^/]+)*$/.test(dir))
+    throw new DeliveryError(503, STORAGE_NOT_CONFIGURED, "HANDSHAKE_PRIVATE_STORAGE_NOT_CONFIGURED");
+  return `${dir}/${suffix}`;
 }
 export async function storeArtifact(kind: ArtifactKind, bytes: Buffer): Promise<Artifact> {
   const artifact_id = randomUUID();
-  const objectPath = `${process.env.PRIVATE_OBJECT_DIR ?? ""}/agreements/${artifact_id}`;
+  const objectPath = privateObjectPath(`agreements/${artifact_id}`);
   const content_type = ARTIFACT_CONTENT_TYPES[kind];
   if (!content_type) throw new DeliveryError(500, "Unknown artifact kind.");
   await file(objectPath).save(bytes, {
@@ -43,7 +51,7 @@ export async function readArtifact(a: Artifact): Promise<Buffer> {
 }
 export type StoredTerms = { terms_id: string; objectPath: string; sha256: string; bytes: number };
 export async function storeGeneratedTerms(terms_id: string, bytes: Buffer): Promise<StoredTerms> {
-  const objectPath = `${process.env.PRIVATE_OBJECT_DIR ?? ""}/terms/${terms_id}`;
+  const objectPath = privateObjectPath(`terms/${terms_id}`);
   await file(objectPath).save(bytes, {
     resumable: false, preconditionOpts: { ifGenerationMatch: 0 },
     metadata: { contentType: "text/plain; charset=utf-8", cacheControl: "private, no-store" },

@@ -59,7 +59,7 @@ export async function retrieveTerms(uri: string): Promise<string> {
 }
 export async function validateSnapshot(s: Snapshot) {
   const integrity = await verifyKernelIntegrity();
-  if (!integrity.ok) throw new DeliveryError(503, "Kernel integrity failed.");
+  if (!integrity.ok) throw new DeliveryError(503, "The 512 service's kernel copy failed its integrity check; no documents generated.", "HANDSHAKE_KERNEL_INTEGRITY");
   if (!(await validateBindRecord(s.record)).ok || !await verifyBindRecordHash(s.record))
     throw new DeliveryError(422, "Bound record validation failed.");
   receiptOf(s.record);
@@ -137,7 +137,7 @@ export async function generateDocuments(s: Snapshot, assetsDir = defaultAssets,
     ? fileURLToPath(new URL("../../../handshake/public/schema-prime/core.v5.json", import.meta.url))
     : `${assetsDir}/core.v5.json`;
   const schemaBytes = await readFile(schemaPath);
-  if (digest(schemaBytes) !== PRIME_PIN) throw new DeliveryError(503, "STOP — authoritative Schema PRIME pin mismatch.");
+  if (digest(schemaBytes) !== PRIME_PIN) throw new DeliveryError(503, "STOP — authoritative Schema PRIME pin mismatch.", "HANDSHAKE_SCHEMA_PRIME_PIN");
   const ajv = new Ajv2020({ strict: false, allErrors: true });
   addFormats(ajv);
   if (!ajv.validate(JSON.parse(schemaBytes.toString("utf8")), machine))

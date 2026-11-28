@@ -1,0 +1,182 @@
+import { test, mock } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
+import { CRC32C } from "@google-cloud/storage";
+import * as kernel from "@workspace/kernel-512";
+
+// Every refusal the launch route can give, hit over HTTP: { code, error } with a stable code
+// and one plain sentence. Storage runs through the real agreement-storage module against a
+// local GCS JSON-API double; PRIME registration and two kernel calls are switchable doubles.
+const flags = { gcsFail: "" as "" | "terms" | "agreements", trust: "ok" as string, integrity: true, compile: true };
+
+const objects = new Map<string, Buffer>();
+const hashes = (d: Buffer) => { const c = new CRC32C(); c.update(d);
+  return { md5Hash: createHash("md5").update(d).digest("base64"), crc32c: c.toString() }; };
+const gcs = http.createServer(async (req, res) => {
+  const chunks: Buffer[] = []; for await (const c of req) chunks.push(c as Buffer);
+  const url = new URL(req.url!.replace(/^\/storage\/v1(?=\/b\/)/, ""), "http://x"), body = Buffer.concat(chunks);
+  const up = /^(?:\/upload\/storage\/v1)?\/b\/([^/]+)\/o$/.exec(url.pathname);
+  const obj = /^\/b\/([^/]+)\/o\/(.+)$/.exec(url.pathname);
+  if (up && req.method === "POST") {
+    const name = url.searchParams.get("name")!;
+    if (flags.gcsFail && name.includes(`/${flags.gcsFail}/`)) { res.writeHead(500).end('{"error":{"code":500}}'); return; }
+    const boundary = /boundary=([^;]+)/.exec(String(req.headers["content-type"]))![1];
+    const part = body.toString("latin1").split(`--${boundary}`).filter(p => p.includes("\r\n\r\n"))[1];
+    const data = Buffer.from(part.split("\r\n\r\n").slice(1).join("\r\n\r\n").replace(/\r\n$/, ""), "latin1");
+    objects.set(`${up[1]}/${name}`, data);
+    res.writeHead(200, { "content-type": "application/json" })
+      .end(JSON.stringify({ bucket: up[1], name, generation: "1", size: String(data.length), ...hashes(data) }));
+    return;
+  }
+  const data = obj && objects.get(`${obj[1]}/${decodeURIComponent(obj[2])}`);
+  if (obj && req.method === "DELETE") { res.writeHead(204).end(); return; }
+  if (data) { const h = hashes(data); res.writeHead(200, { "x-goog-hash": `crc32c=${h.crc32c},md5=${h.md5Hash}` }).end(data); return; }
+  res.writeHead(404, { "content-type": "application/json" }).end('{"error":{"code":404}}');
+});
+
+const prime = generateKeyPairSync("ed25519"), service = generateKeyPairSync("ed25519");
+const origin = "https://prime-refusals.example.org", ownOrigin = "https://handshake-refusals.example.org";
+const key = prime.publicKey.export({ format: "jwk" }).x!;
+const answers = (): Record<string, unknown> => ({
+  ...Object.fromEntries(kernel.CORE_FIELDS.filter(f => f.tier === "DEEP" && f.id !== "entity.human_contact").map(f => [f.id, { declined: true }])),
+  artifact_name: "Refusal channel", accountable_party: "Refusal publisher", authority_basis: "Owned",
+  identity_verification: "self_asserted", access: "Open to all",
+  exit_notice: "Email the human; effective on receipt; past receipts stay valid.", counterparty_exit_path: "Email the human to cancel.",
+  "terms.counterparty_class": "Individual", "terms.equality": "Identical for all parties",
+  "change.notice_method": "Email to all parties", escalation_contact: "operator@example.org",
+});
+function claims(a = answers()) {
+  const handoff_id = randomUUID(), iat = Math.floor(Date.now() / 1000);
+  return { handoff_id, return_destination: `${origin}/api/vex/worksheet/handoffs/${handoff_id}/return`,
+    aud: "512-handshake", iat, exp: iat + 1800, jti: randomUUID(), declaration_complete: true, answers: a,
+    consent: { consent_given: true, consent_text: "I consent.", consented_at: new Date().toISOString(),
+      consented_by: "Refusal publisher", onboarding_non_coercive: true } } as Record<string, any>;
+}
+const jws = (c: object) => {
+  const h = Buffer.from(JSON.stringify({ alg: "EdDSA", typ: "VEX-LAUNCH", kid: "vex-prime-launch-1" })).toString("base64url");
+  const p = Buffer.from(JSON.stringify(c)).toString("base64url");
+  return `${h}.${p}.${sign(null, Buffer.from(`${h}.${p}`), prime.privateKey).toString("base64url")}`;
+};
+
+test("launch-route refusal table: every refusal is a stable code and one plain sentence", async t => {
+  await new Promise<void>(r => gcs.listen(0, "127.0.0.1", () => r()));
+  const saved = { ...process.env };
+  process.env.STORAGE_EMULATOR_HOST = `http://127.0.0.1:${(gcs.address() as { port: number }).port}`;
+  process.env.PRIVATE_OBJECT_DIR = "/refusal-bucket/.private";
+  process.env.HANDSHAKE_PUBLIC_BASE_URL = ownOrigin;
+  process.env.HANDSHAKE_RETURN_PRIVATE_KEY = service.privateKey.export({ format: "pem", type: "pkcs8" }).toString();
+  const real = await import("../src/lib/platform-registration.ts");
+  const registration = mock.module("../src/lib/platform-registration.ts", { namedExports: {
+    adoptingPlatform: real.adoptingPlatform, PlatformRegistrationConflict: real.PlatformRegistrationConflict,
+    registeredPrimeTrust: () => {
+      if (flags.trust === "conflict") throw new real.PlatformRegistrationConflict("VEX_PRIME_RETURN_ORIGIN mismatch: configured \"https://other.example.org\", registered \"https://vex-prime.replit.app\".");
+      if (flags.trust === "empty") return { origin: "", key: "" };
+      if (flags.trust === "badkey") return { origin, key: "not-a-key" };
+      if (flags.trust === "parked") return undefined;
+      return { origin, key };
+    } } });
+  const kernelMock = mock.module("@workspace/kernel-512", { namedExports: { ...kernel,
+    verifyKernelIntegrity: async (...a: Parameters<typeof kernel.verifyKernelIntegrity>) =>
+      flags.integrity ? kernel.verifyKernelIntegrity(...a) : { ok: false, failed_self_check: "kernel_checksum", computed: "0" },
+    compileBindRecord: async (...a: Parameters<typeof kernel.compileBindRecord>) => {
+      if (!flags.compile) throw new Error("synthetic kernel refusal"); return kernel.compileBindRecord(...a); },
+  } });
+  const { default: app } = await import("../src/app");
+  const { pool } = await import("@workspace/db");
+  const server = app.listen(0, "127.0.0.1"); await new Promise(r => server.once("listening", r));
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const nativeFetch = globalThis.fetch, handoffs: string[] = [];
+  let primeIdentity: () => Promise<Response> = async () => { throw new Error("down"); };
+  globalThis.fetch = async (url, init) => {
+    const a = String(url);
+    if (a.startsWith(ownOrigin)) return nativeFetch(a.replace(ownOrigin, base), init);
+    if (a.endsWith("/api/platform/identity")) return primeIdentity();
+    throw new Error(`unexpected outbound ${a}`);
+  };
+  const raw = async (path: string, body: string, contentType = "application/json") => {
+    const r = await nativeFetch(`${base}/api/handshake/handoffs/${path}/launch`, { method: "POST",
+      headers: { "Content-Type": contentType, Origin: origin }, body });
+    return { status: r.status, body: await r.json() as { code: string; error: string } };
+  };
+  const launch = async (c = claims(), pathId = c.handoff_id) => { handoffs.push(c.handoff_id);
+    return raw(pathId, JSON.stringify({ launch_envelope: jws(c) })); };
+  const reset = () => Object.assign(flags, { gcsFail: "", trust: "ok", integrity: true, compile: true });
+  const table: Array<[number, string, string]> = [];
+  const expect = async (name: string, status: number, code: string, run: () => Promise<{ status: number; body: { code: string; error: string } }>) => {
+    await t.test(`${code} — ${name}`, async () => {
+      reset();
+      try {
+        const r = await run();
+        assert.equal(r.status, status, JSON.stringify(r.body)); assert.equal(r.body.code, code);
+        assert.equal(typeof r.body.error, "string"); assert.ok(r.body.error.length > 10 && !r.body.error.includes("\n"));
+        table.push([status, code, r.body.error]);
+      } finally { reset(); delete process.env.VEX_PRIME_URL; }
+    });
+  };
+  try {
+    await t.test("control: a valid headless launch succeeds end to end (202, three documents held)", async () => {
+      const c = claims(), r = await launch(c);
+      assert.equal(r.status, 202, JSON.stringify(r.body));
+      const row = (await pool.query("SELECT state, metadata FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rows[0];
+      assert.equal(row.state, "awaiting_delivery_command");
+      assert.deepEqual(row.metadata.artifacts.map((x: { kind: string }) => x.kind), ["pdf", "json", "vko"]);
+      assert.match(row.metadata.generatedTerms.objectPath, /^\/refusal-bucket\/\.private\/terms\//);
+    });
+    // 400 / 413 — request shape
+    await expect("body is not the launch schema", 400, "HANDSHAKE_REQUEST_MALFORMED", () => raw(randomUUID(), "{}"));
+    await expect("body is not JSON", 400, "HANDSHAKE_REQUEST_MALFORMED", () => raw(randomUUID(), "{not json"));
+    await expect("handoff id has illegal characters", 400, "HANDSHAKE_REQUEST_MALFORMED", () => launch(claims(), "bad%20id"));
+    await expect("body over the 2 MB limit", 413, "HANDSHAKE_REQUEST_TOO_LARGE",
+      () => raw(randomUUID(), JSON.stringify({ launch_envelope: "x".repeat(2_200_000) })));
+    // 401 / 409 — envelope
+    await expect("garbage envelope", 401, "HANDSHAKE_LAUNCH_INVALID", () => raw(randomUUID(), JSON.stringify({ launch_envelope: "a.b.c" })));
+    await expect("signed handoff differs from the path", 401, "HANDSHAKE_LAUNCH_PATH_MISMATCH", () => launch(claims(), randomUUID()));
+    await expect("launch replay", 409, "HANDSHAKE_LAUNCH_REPLAY", async () => {
+      const c = claims(); c.declaration_complete = false; delete c.consent; c.answers = { artifact_name: "x" };
+      assert.equal((await launch(c)).status, 202); return launch(c); });
+    // 422 — declaration
+    await expect("unknown carried answer", 422, "HANDSHAKE_ANSWER_INVALID", () => launch(claims({ ...answers(), unknown_id: "x" })));
+    await expect("consent missing", 422, "HANDSHAKE_CONSENT_INVALID", () => { const c = claims(); delete c.consent; return launch(c); });
+    await expect("CORE answer missing", 422, "HANDSHAKE_DECLARATION_INCOMPLETE", () => {
+      const a = answers(); delete a.escalation_contact; return launch(claims(a)); });
+    await expect("Door 2 terms unreachable", 422, "HANDSHAKE_TERMS_UNAVAILABLE",
+      () => launch(claims({ ...answers(), "terms.reference_uri": "https://127.0.0.1/terms", "terms.version": "v1" })));
+    await expect("kernel refuses the bind", 422, "HANDSHAKE_KERNEL_REFUSED", () => { flags.compile = false; return launch(); });
+    await expect("documents could not be stored after bind", 422, "HANDSHAKE_DOCUMENTS_FAILED", () => { flags.gcsFail = "agreements"; return launch(); });
+    // 500 — unexpected
+    await expect("storage service error before bind", 500, "HANDSHAKE_OPERATION_FAILED", () => { flags.gcsFail = "terms"; return launch(); });
+    // 503 — service configuration
+    await expect("kernel copy fails integrity", 503, "HANDSHAKE_KERNEL_INTEGRITY", () => { flags.integrity = false; return launch(); });
+    for (const [label, value] of [["absent", undefined], ["not HTTPS", "http://handshake-refusals.example.org"]] as const)
+      await expect(`HANDSHAKE_PUBLIC_BASE_URL ${label}`, 503, "HANDSHAKE_PUBLIC_BASE_URL_NOT_CONFIGURED", async () => {
+        if (value === undefined) delete process.env.HANDSHAKE_PUBLIC_BASE_URL; else process.env.HANDSHAKE_PUBLIC_BASE_URL = value;
+        try { return await launch(); } finally { process.env.HANDSHAKE_PUBLIC_BASE_URL = ownOrigin; } });
+    for (const [label, value] of [["absent", undefined], ["no leading slash", "refusal-bucket/.private"], ["bucket only as relative", "bucket"]] as const)
+      await expect(`PRIVATE_OBJECT_DIR ${label}`, 503, "HANDSHAKE_PRIVATE_STORAGE_NOT_CONFIGURED", async () => {
+        if (value === undefined) delete process.env.PRIVATE_OBJECT_DIR; else process.env.PRIVATE_OBJECT_DIR = value;
+        try { return await launch(); } finally { process.env.PRIVATE_OBJECT_DIR = "/refusal-bucket/.private"; } });
+    await expect("PRIME registration conflicts with configuration", 503, "HANDSHAKE_PRIME_REGISTRATION_MISMATCH", () => { flags.trust = "conflict"; return launch(); });
+    await expect("PRIME launch trust empty", 503, "HANDSHAKE_PRIME_TRUST_NOT_CONFIGURED", () => { flags.trust = "empty"; return launch(); });
+    await expect("PRIME launch key unusable", 503, "HANDSHAKE_PRIME_KEY_INVALID", () => { flags.trust = "badkey"; return launch(); });
+    // Parked fetch-and-check path (resumes when a second platform adopts the service).
+    await expect("VEX_PRIME_URL not HTTPS", 503, "HANDSHAKE_PRIME_URL_INVALID", () => {
+      flags.trust = "parked"; process.env.VEX_PRIME_URL = "http://prime.example.org"; return launch(); });
+    await expect("PRIME identity unreachable", 503, "HANDSHAKE_PRIME_IDENTITY_UNREACHABLE", () => {
+      flags.trust = "parked"; process.env.VEX_PRIME_URL = origin; primeIdentity = async () => { throw new Error("down"); }; return launch(); });
+    await expect("PRIME identity malformed", 503, "HANDSHAKE_PRIME_IDENTITY_MALFORMED", () => {
+      flags.trust = "parked"; process.env.VEX_PRIME_URL = origin; primeIdentity = async () => Response.json({ nope: true }); return launch(); });
+    await expect("PRIME identity names another origin", 503, "HANDSHAKE_PRIME_IDENTITY_MISMATCH", () => {
+      flags.trust = "parked"; process.env.VEX_PRIME_URL = origin;
+      const fp = createHash("sha256").update(Buffer.from(key, "base64url")).digest("hex").slice(0, 16);
+      primeIdentity = async () => Response.json({ origin: "https://elsewhere.example.org", launch_key_id: "vex-prime-launch-1", key_state: "provisioned", public_key: key, fingerprint: fp });
+      return launch(); });
+    for (const [s, c, e] of table) console.info(`LAUNCH_REFUSAL | ${s} | ${c} | ${e}`);
+  } finally {
+    globalThis.fetch = nativeFetch; registration.restore(); kernelMock.restore();
+    await pool.query("DELETE FROM handshake_deliveries WHERE handoff_id=ANY($1::text[])", [handoffs]);
+    await new Promise<void>(r => server.close(() => r())); gcs.close(); await pool.end();
+    for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+    Object.assign(process.env, saved);
+  }
+});
