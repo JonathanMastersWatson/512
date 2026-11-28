@@ -14,7 +14,7 @@ type LaunchRow = {
 };
 export async function receiveLaunch(handoffId: string, envelope: string) {
   const launch = await verifyLaunchWithIdentity(envelope);
-  if (launch.handoff_id !== handoffId) throw new DeliveryError(401, "Signed launch handoff does not match the path.");
+  if (launch.handoff_id !== handoffId) throw new DeliveryError(401, "Signed launch handoff does not match the path.", "HANDSHAKE_LAUNCH_PATH_MISMATCH");
   // Preserve original keys: parsers may omit special keys such as __proto__.
   const rawAnswers = JSON.parse(Buffer.from(envelope.split(".")[1], "base64url").toString("utf8")).answers ?? {};
   validateCarriedAnswers(rawAnswers, launch.declaration_complete === true);
@@ -25,7 +25,7 @@ export async function receiveLaunch(handoffId: string, envelope: string) {
     VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING id`,
   [id, launch.handoff_id, launch.jti, digest(randomBytes(32)), prepared ? "generating" : "launched",
     { launch, launchEnvelope: envelope, pickup: { hash: digest(token), expires: Date.now() + 600000 } }]);
-  if (!inserted.rowCount) throw new DeliveryError(409, "Handoff already registered; launch replay refused.");
+  if (!inserted.rowCount) throw new DeliveryError(409, "Handoff already registered; launch replay refused.", "HANDSHAKE_LAUNCH_REPLAY");
   if (prepared) {
     try { await bindHeadlessly(id, launch, prepared); }
     catch (error) {

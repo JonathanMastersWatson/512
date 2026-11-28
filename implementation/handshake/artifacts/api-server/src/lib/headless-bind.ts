@@ -40,18 +40,18 @@ const consentSchema = z.object({
 }).strict();
 export function prepareHeadless(launch: Launch) {
   const parsed = consentSchema.safeParse(launch.consent);
-  if (!parsed.success) throw new DeliveryError(422, "Headless consent is missing or invalid: consent_given must be true, with consent_text, consented_at, consented_by and onboarding_non_coercive.");
+  if (!parsed.success) throw new DeliveryError(422, "Headless consent is missing or invalid: consent_given must be true, with consent_text, consented_at, consented_by and onboarding_non_coercive.", "HANDSHAKE_CONSENT_INVALID");
   if (Date.parse(parsed.data.consented_at) > Date.now() + 30000)
-    throw new DeliveryError(422, "Headless consent.consented_at is in the future.");
+    throw new DeliveryError(422, "Headless consent.consented_at is in the future.", "HANDSHAKE_CONSENT_INVALID");
   const answers = launch.answers ?? {};
-  if (Object.hasOwn(answers, "terms.hash")) throw new DeliveryError(422, "terms.hash must not be sent; the service computes it.");
+  if (Object.hasOwn(answers, "terms.hash")) throw new DeliveryError(422, "terms.hash must not be sent; the service computes it.", "HANDSHAKE_DECLARATION_INCOMPLETE");
   const hosted = Object.hasOwn(answers, "terms.reference_uri") || Object.hasOwn(answers, "terms.version");
   if (hosted && (!Object.hasOwn(answers, "terms.reference_uri") || !Object.hasOwn(answers, "terms.version")))
-    throw new DeliveryError(422, "Hosted terms require both terms.reference_uri and terms.version.");
+    throw new DeliveryError(422, "Hosted terms require both terms.reference_uri and terms.version.", "HANDSHAKE_DECLARATION_INCOMPLETE");
   const fields = validateCarriedAnswers(answers, true);
   const missing = CORE_FIELDS.filter(f => !Object.hasOwn(answers, f.id)
     && !(["terms.hash", "entity.human_contact"].includes(f.id) || !hosted && ["terms.reference_uri", "terms.version"].includes(f.id)));
-  if (missing.length) throw new DeliveryError(422, `Incomplete declaration: ${missing.map(f => `${f.id} (${f.tier === "DEEP" ? "value or explicit decline required" : "CORE value required"})`).join(", ")}.`);
+  if (missing.length) throw new DeliveryError(422, `Incomplete declaration: ${missing.map(f => `${f.id} (${f.tier === "DEEP" ? "value or explicit decline required" : "CORE value required"})`).join(", ")}.`, "HANDSHAKE_DECLARATION_INCOMPLETE");
   return { consent: parsed.data, fields, hosted };
 }
 
@@ -59,7 +59,7 @@ export function prepareHeadless(launch: Launch) {
 export async function bindHeadlessly(id: string, launch: Launch, prepared: ReturnType<typeof prepareHeadless>,
   hostedTermsLoader = retrieveTerms) {
   const integrity = await verifyKernelIntegrity();
-  if (!integrity.ok) throw new DeliveryError(503, "Kernel integrity failed; headless bind stopped.");
+  if (!integrity.ok) throw new DeliveryError(503, "The 512 service's kernel copy failed its integrity check; nothing was bound.", "HANDSHAKE_KERNEL_INTEGRITY");
   const now = new Date().toISOString(), fields: DraftField[] = [...prepared.fields];
   if (!fields.some(f => f.id === "entity.human_contact"))
     fields.push({ id: "entity.human_contact", state: "declared_value",
@@ -70,12 +70,12 @@ export async function bindHeadlessly(id: string, launch: Launch, prepared: Retur
   if (prepared.hosted) {
     uri = textValue("terms.reference_uri"); version = textValue("terms.version");
     try { text = await hostedTermsLoader(uri); }
-    catch { throw new DeliveryError(422, "BLOCKED — Door 2 terms unavailable; no headless bind."); }
-    if (!text) throw new DeliveryError(422, "BLOCKED — Door 2 terms are empty.");
+    catch { throw new DeliveryError(422, "BLOCKED — Door 2 terms unavailable; no headless bind.", "HANDSHAKE_TERMS_UNAVAILABLE"); }
+    if (!text) throw new DeliveryError(422, "BLOCKED — Door 2 terms are empty.", "HANDSHAKE_TERMS_UNAVAILABLE");
   } else {
     const identity = serviceIdentity();
     if (identity.base_url_state !== "configured" || !identity.base_url)
-      throw new DeliveryError(503, "Generated terms require a configured HANDSHAKE_PUBLIC_BASE_URL; no headless bind.");
+      throw new DeliveryError(503, "The 512 service has no valid HTTPS public address configured (HANDSHAKE_PUBLIC_BASE_URL), so it cannot publish generated terms; nothing was bound.", "HANDSHAKE_PUBLIC_BASE_URL_NOT_CONFIGURED");
     version = "v1.0";
     text = [
       `MY TERMS — ${textValue("artifact_name")}`,
@@ -95,9 +95,9 @@ export async function bindHeadlessly(id: string, launch: Launch, prepared: Retur
       [id, JSON.stringify({ generatedTerms: stored })]);
     let fetched: Buffer;
     try { fetched = await fetchOwnTerms(uri); }
-    catch { throw new DeliveryError(422, "BLOCKED — generated terms public HTTP(S) retrieval failed; no headless bind."); }
+    catch { throw new DeliveryError(422, "BLOCKED — generated terms public HTTP(S) retrieval failed; no headless bind.", "HANDSHAKE_TERMS_UNAVAILABLE"); }
     if (digest(fetched) !== stored.sha256)
-      throw new DeliveryError(422, "BLOCKED — generated terms public retrieval hash mismatch; no headless bind.");
+      throw new DeliveryError(422, "BLOCKED — generated terms public retrieval hash mismatch; no headless bind.", "HANDSHAKE_TERMS_UNAVAILABLE");
     fields.push({ id: "terms.reference_uri", state: "declared_value", value: uri },
       { id: "terms.version", state: "declared_value", value: version });
   }
@@ -116,10 +116,10 @@ export async function bindHeadlessly(id: string, launch: Launch, prepared: Retur
       change_notice_reference: "",
     });
   } catch (error) {
-    throw new DeliveryError(422, `Kernel bind refused: ${error instanceof Error ? error.message : "invalid declaration"}`);
+    throw new DeliveryError(422, `Kernel bind refused: ${error instanceof Error ? error.message : "invalid declaration"}`, "HANDSHAKE_KERNEL_REFUSED");
   }
   const valid = await validateBindRecord(record);
-  if (!valid.ok) throw new DeliveryError(422, `Kernel record validation refused: ${valid.errors.join("; ")}`);
+  if (!valid.ok) throw new DeliveryError(422, `Kernel record validation refused: ${valid.errors.join("; ")}`, "HANDSHAKE_KERNEL_REFUSED");
   const checks = await runKernelChecks(record, {
     prior_record_hash: null, published_terms_hash: termsHash, terms_changed: false, worksheet_changed: false,
     prior_record_withdrawn: false, withdrawal_path_operative: true,
@@ -131,7 +131,7 @@ export async function bindHeadlessly(id: string, launch: Launch, prepared: Retur
     const receipt = checks.check_receipt?.results;
     throw new DeliveryError(422, `Kernel bind checks refused: ${receipt
       ? Object.entries(receipt).filter(([, pass]) => !pass).map(([name]) => name).join(", ")
-      : JSON.stringify(checks)}.`);
+      : JSON.stringify(checks)}.`, "HANDSHAKE_KERNEL_REFUSED");
   }
   const snapshot: AgreementSnapshot = {
     record, history: [], terms: { door: prepared.hosted ? "existing" : "generated", text },
@@ -157,6 +157,7 @@ export async function bindHeadlessly(id: string, launch: Launch, prepared: Retur
   } catch (error) {
     await pool.query(`UPDATE handshake_deliveries SET state='blocked',metadata=metadata || $2::jsonb WHERE id=$1`,
       [id, JSON.stringify({ message: "Headless agreement generation/storage failed; bound snapshot preserved. Not filed in VEX." })]);
-    throw new DeliveryError(422, error instanceof DeliveryError ? error.message : "Headless agreement generation/storage failed; bound snapshot preserved. Not filed in VEX.");
+    throw new DeliveryError(422, error instanceof DeliveryError ? error.message : "Headless agreement generation/storage failed; bound snapshot preserved. Not filed in VEX.",
+      error instanceof DeliveryError && error.code ? error.code : "HANDSHAKE_DOCUMENTS_FAILED");
   }
 }

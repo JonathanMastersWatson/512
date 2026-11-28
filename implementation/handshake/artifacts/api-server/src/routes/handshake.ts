@@ -291,8 +291,21 @@ export async function pumpDeliveries() {
 }
 const worker = setInterval(() => { void pumpDeliveries().catch(() => logger.error("Return outbox unavailable.")); }, 2000);
 worker.unref();
-router.use((err: unknown, _req: Request, res: import("express").Response, _next: import("express").NextFunction) => {
-  const code = err instanceof DeliveryError ? err.status : (err as { name?: string })?.name === "ZodError" ? 400 : 500;
-  res.status(code).json({ error: err instanceof DeliveryError ? err.message : code === 400 ? "Malformed handshake request." : "Handshake operation failed." });
-});
+// Every refusal is spoken: { code, error } — a stable code and one plain sentence the caller can show.
+const DEFAULT_CODES: Record<number, string> = { 400: "HANDSHAKE_REQUEST_MALFORMED", 401: "HANDSHAKE_UNAUTHORIZED",
+  403: "HANDSHAKE_FORBIDDEN", 404: "HANDSHAKE_NOT_FOUND", 409: "HANDSHAKE_CONFLICT", 410: "HANDSHAKE_GONE",
+  422: "HANDSHAKE_REFUSED", 500: "HANDSHAKE_OPERATION_FAILED", 503: "HANDSHAKE_SERVICE_NOT_CONFIGURED" };
+export function handshakeErrorHandler(err: unknown, req: Request, res: import("express").Response, _next: import("express").NextFunction) {
+  // Body-parser refusals (malformed JSON, oversized body) arrive before the router; speak them too.
+  const parser = (err as { type?: string; status?: number })?.type;
+  if (parser === "entity.too.large") { res.status(413).json({ code: "HANDSHAKE_REQUEST_TOO_LARGE", error: "Handshake request body is too large." }); return; }
+  const status = err instanceof DeliveryError ? err.status
+    : (err as { name?: string })?.name === "ZodError" || parser === "entity.parse.failed" ? 400 : 500;
+  const error = err instanceof DeliveryError ? err.message : status === 400 ? "Malformed handshake request." : "Handshake operation failed.";
+  const code = (err instanceof DeliveryError && err.code) || DEFAULT_CODES[status] || `HANDSHAKE_HTTP_${status}`;
+  // Service-side refusals are logged by code so deployment logs name the condition (no secret material).
+  if (status >= 500) logger.warn({ code, status, path: req.path }, error);
+  res.status(status).json({ code, error });
+}
+router.use(handshakeErrorHandler);
 export default router;

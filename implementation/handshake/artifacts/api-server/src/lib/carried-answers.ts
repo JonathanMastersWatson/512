@@ -8,7 +8,7 @@ const changePresets = ["New terms version posted at the terms address before it 
 const shape = (v: Record<string, unknown>, required: string[], optional: string[] = []) =>
   required.every(k => Object.hasOwn(v, k)) && Object.keys(v).every(k => [...required, ...optional].includes(k));
 function invalid(id: string, reason: string): never {
-  throw new DeliveryError(422, `Invalid carried answer for ${id}: ${reason}. Nothing bound.`);
+  throw new DeliveryError(422, `Invalid carried answer for ${id}: ${reason}. Nothing bound.`, "HANDSHAKE_ANSWER_INVALID");
 }
 function decimal(number: number): string {
   const [mantissa, exponent] = String(number).split("e");
@@ -21,7 +21,7 @@ function decimal(number: number): string {
 export function validateCarriedAnswers(answers: Record<string, unknown>, structured = false): DraftField[] {
   return Object.entries(answers).map(([id, input]) => {
     const def = CORE_FIELDS.find(f => f.id === id);
-    if (!def) throw new DeliveryError(422, `Unknown carried answer id: ${id}. Nothing bound.`);
+    if (!def) throw new DeliveryError(422, `Unknown carried answer id: ${id}. Nothing bound.`, "HANDSHAKE_ANSWER_INVALID");
     let value: string, extra: Partial<DraftField> = {};
     if (typeof input === "string") {
       value = input;
