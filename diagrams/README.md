@@ -15,7 +15,7 @@ They must remain deterministic, versionable, and machine-readable.
 
 ## Normative Authority
 
-`512_ARCHITECTURE_v4.1.md` · `512_IMPLEMENTATION_v3.6.md`
+`512_ARCHITECTURE_v4.2.md` · `512_IMPLEMENTATION_v3.7.md`
 
 Diagrams reflect the canonical architecture. Where a diagram and a
 canonical document conflict, the canonical document governs.

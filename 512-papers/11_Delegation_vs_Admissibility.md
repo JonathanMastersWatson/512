@@ -243,6 +243,6 @@ That is where the deeper governance, insurance, audit, and infrastructure conver
 ## Related Documents
 
 - `512-papers/AGENT_ECONOMICS.md` — the economic layer of agent governance
-- `BUILDERS/512_ARCHITECTURE_v4_1.md` — the seven invariants and commit gate
+- `BUILDERS/512_ARCHITECTURE_v4_2.md` — the seven invariants and commit gate
 - `512-ops/COMMIT_BOUNDARY_REFERENCE.md` — boundary mechanics
 - External: `github.com/JonathanMastersWatson/Evidence-Sidecar` — CVS witness layer

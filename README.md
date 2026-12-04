@@ -212,7 +212,7 @@ The CVS repository defines an independent cryptographic witness architecture tha
 
 | Audience | Start Here |
 |---|---|
-| CTOs / Executives | `BUILDERS/512_ARCHITECTURE_v4_1.md` |
+| CTOs / Executives | `BUILDERS/512_ARCHITECTURE_v4_2.md` |
 | Engineers | `512-ops/COMMIT_BOUNDARY_REFERENCE.md` |
 | Enterprise Architects | `512-ops/REFERENCE_FLOW.md` |
 | Regulators | `USE_CASES/ENTRY_POINTS/REGULATORS.md` |
@@ -225,7 +225,7 @@ The CVS repository defines an independent cryptographic witness architecture tha
 
 ## Executives
 Read:
-- `BUILDERS/512_ARCHITECTURE_v4_1.md`
+- `BUILDERS/512_ARCHITECTURE_v4_2.md`
 
 ## Engineers
 Read:

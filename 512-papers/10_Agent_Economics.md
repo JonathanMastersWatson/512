@@ -255,6 +255,6 @@ What remains is to build it.
 ## Related Documents
 
 - `512-papers/DELEGATION_VS_ADMISSIBILITY.md` — why lineage is not authority
-- `BUILDERS/512_ARCHITECTURE_v4_1.md` — the seven invariants and commit gate
+- `BUILDERS/512_ARCHITECTURE_v4_2.md` — the seven invariants and commit gate
 - `512-ops/COMMIT_BOUNDARY_REFERENCE.md` — boundary mechanics
 - External: `github.com/JonathanMastersWatson/Evidence-Sidecar` — CVS witness layer
