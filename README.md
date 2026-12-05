@@ -276,6 +276,7 @@ Commentary and interpretation are subordinate to the kernel artifact.
 ## Research
 - `/512-papers/`
 - `/512-analysis/`
+- `/512-papers/What_the_Record_Can_Prove_Per-Action_Execution_Evidence_and_the_Underwriting_of.md` (+ `.pdf`) — lodged paper (not canon): *What the Record Can Prove* (4 December 2026), Machine Speed Paper 07
 
 ## Audience Entry Points
 - `/USE_CASES/ENTRY_POINTS/`
