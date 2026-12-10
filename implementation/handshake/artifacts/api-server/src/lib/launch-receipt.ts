@@ -3,6 +3,7 @@ import { pool } from "@workspace/db";
 import { digest, DeliveryError, type Launch } from "./handoff-auth";
 import { verifyLaunchWithIdentity } from "./prime-identity";
 import { validateCarriedAnswers } from "./carried-answers";
+import { validateOfficialDetails } from "./official-details";
 import { prepareHeadless, bindHeadlessly } from "./headless-bind";
 import { discardUnboundGeneratedTerms } from "./agreement-storage";
 import { logger } from "./logger";
@@ -18,6 +19,11 @@ export async function receiveLaunch(handoffId: string, envelope: string) {
   // Preserve original keys: parsers may omit special keys such as __proto__.
   const rawAnswers = JSON.parse(Buffer.from(envelope.split(".")[1], "base64url").toString("utf8")).answers ?? {};
   validateCarriedAnswers(rawAnswers, launch.declaration_complete === true);
+  // Official details: checked before anything is registered, so a refusal files nothing.
+  const official = validateOfficialDetails(JSON.parse(Buffer.from(envelope.split(".")[1], "base64url").toString("utf8")).official_details);
+  if (official && launch.declaration_complete !== true)
+    throw new DeliveryError(422, "Official details can only travel with a complete bind launch; this launch hands the declaration to a browser, which does not carry them. Nothing was filed.",
+      "HANDSHAKE_OFFICIAL_DETAILS_INVALID");
   const prepared = launch.declaration_complete === true ? prepareHeadless(launch) : undefined;
   const token = randomBytes(32).toString("base64url"), id = randomUUID();
   const inserted = await pool.query(`

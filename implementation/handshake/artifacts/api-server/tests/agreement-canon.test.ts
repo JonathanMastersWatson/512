@@ -287,5 +287,5 @@ test("NO-MODEL PATH: the rendering path imports nothing that could call a model,
   const imports = (f: string) => readFile(new URL(`../src/lib/${f}`, import.meta.url), "utf8")
     .then(s => [...s.matchAll(/from "([^"]+)"/g)].map(m => m[1]));
   assert.deepEqual(await imports("agreement-canon.ts"), ["node:fs/promises", "node:url", "node:crypto", "pdf-lib", "@pdf-lib/fontkit", "@workspace/kernel-512"]);
-  assert.deepEqual(await imports("agreement-template-registry.ts"), ["node:fs", "./agreement-documents", "./agreement-template", "./agreement-canon"]);
+  assert.deepEqual(await imports("agreement-template-registry.ts"), ["node:fs", "./agreement-documents", "./agreement-template", "./official-details", "./agreement-canon"]);
 });

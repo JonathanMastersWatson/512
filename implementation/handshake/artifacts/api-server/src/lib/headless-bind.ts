@@ -13,6 +13,7 @@ import { retrieveTerms } from "./agreement-documents";
 import { type AgreementSnapshot } from "./agreement-template-registry";
 import { generateBindArtifacts } from "./agreement-vko";
 import { AgreementCanonError } from "./agreement-canon";
+import { validateOfficialDetails } from "./official-details";
 import { returnBody } from "./return-delivery";
 
 async function fetchOwnTerms(uri: string): Promise<Buffer> {
@@ -134,6 +135,7 @@ export async function bindHeadlessly(id: string, launch: Launch, prepared: Retur
       ? Object.entries(receipt).filter(([, pass]) => !pass).map(([name]) => name).join(", ")
       : JSON.stringify(checks)}.`, "HANDSHAKE_KERNEL_REFUSED");
   }
+  const official = validateOfficialDetails(launch.official_details);
   const snapshot: AgreementSnapshot = {
     record, history: [], terms: { door: prepared.hosted ? "existing" : "generated", text },
     agreement_context: {
@@ -141,6 +143,8 @@ export async function bindHeadlessly(id: string, launch: Launch, prepared: Retur
       ...(launch.channel_name === undefined ? {} : { channel_name: launch.channel_name }),
       ...(launch.account_name === undefined ? {} : { account_name: launch.account_name }),
     },
+    // Filed with the declaration record, beside it, never inside it: the kernel record is unchanged.
+    ...(official ? { official_details: official } : {}),
   };
   await pool.query(`UPDATE handshake_deliveries SET record_hash=$2,metadata=metadata || $3::jsonb WHERE id=$1`,
     [id, record.record_hash, JSON.stringify({ boundAt: record.bound_at, headless: true,

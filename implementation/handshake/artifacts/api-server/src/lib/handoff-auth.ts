@@ -29,6 +29,8 @@ export const launchClaims = z.object({
   consent: z.unknown().optional(),
   channel_name: z.string().min(1).max(420).optional(),
   account_name: z.string().min(1).max(420).optional(),
+  // The publisher's official details (account level in VEX PRIME); structure checked by official-details.ts.
+  official_details: z.unknown().optional(),
 }).strict();
 export type Launch = z.infer<typeof launchClaims>;
 export const commandClaims = z.object({

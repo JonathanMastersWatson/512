@@ -10,10 +10,12 @@ import {
   canonicalJson, validateBindRecord, verifyBindRecordHash, verifyKernelIntegrity,
   runKernelChecks, type BindRecord,
 } from "@workspace/kernel-512";
+import { validateOfficialDetails, type OfficialDetails } from "./official-details";
 import { digest, receiptSchema, DeliveryError, type Receipt } from "./handoff-auth";
 
 const PRIME_PIN = "c4ca5e7f02efa782f28ff3baf6c83aae2dfa91efe7039ea5ea15b8932a7e8c4d";
-export type Snapshot = { record: BindRecord; history: BindRecord[]; terms: { door: "generated" | "existing"; text: string } };
+export type Snapshot = { record: BindRecord; history: BindRecord[]; terms: { door: "generated" | "existing"; text: string };
+  official_details?: OfficialDetails };
 export function receiptOf(record: BindRecord): Receipt {
   return receiptSchema.parse({
     declaration_hash: record.record_hash, terms_hash: record.attestations.onboarding.terms_hash,
@@ -108,6 +110,7 @@ export async function generateDocuments(s: Snapshot, assetsDir = defaultAssets,
     throw new DeliveryError(422, s.terms.door === "existing"
       ? "BLOCKED — Door 2 terms unavailable or hash verification failed."
       : "BLOCKED — generated terms unavailable or hash verification failed.");
+  const official = s.official_details === undefined ? undefined : validateOfficialDetails(s.official_details);
   const answers = s.record.fields.map(f => {
     const label = f.id.replace(/[._]/g, " ");
     return `${label} [${f.id}]: ${f.state === "declared_null" ? "Decline to answer" : typeof f.value === "string" ? f.value : canonicalJson(f.value)}`;
@@ -131,7 +134,9 @@ export async function generateDocuments(s: Snapshot, assetsDir = defaultAssets,
       model_id: "deterministic/512-handshake-server-v1", provider: "512 Handshake — no AI model invoked",
       schema_version_bound: "5.1.0", inputs: [{ hash: `sha256:${contentHash}` }], eval_status: "passed",
       x_execution_kind: "deterministic_schema_and_record_validation" }],
-    x_512_handshake: { receipt, kernel_record: s.record, terms_text: terms, witnessing: "Unwitnessed — not countersigned" },
+    x_512_handshake: { receipt, kernel_record: s.record, terms_text: terms, witnessing: "Unwitnessed — not countersigned",
+      // The publisher's official details (PRIME contract shape), by their own name. Absent → today's bytes.
+      ...(official ? { official_details: official } : {}) },
   };
   const schemaPath = !bundled && assetsDir === defaultAssets
     ? fileURLToPath(new URL("../../../handshake/public/schema-prime/core.v5.json", import.meta.url))
