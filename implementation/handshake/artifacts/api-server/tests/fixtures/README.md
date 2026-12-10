@@ -19,7 +19,7 @@ output. Ordinary tests compare; they never rewrite it. Deliberate regeneration:
 Regeneration is not a review pass. Version 0.3 remains PENDING REVIEW, with no
 reviewer, date or outcome recorded, and cannot be selected for binding.
 
-Template 0.5 (canon home `implementation/handshake/agreement-template/`) has its own
+Template 0.6 (canon home `implementation/handshake/agreement-template/`) has its own
 golden from the same `826204a4` fixture, written only by the explicit generator:
 
     pnpm --filter @workspace/api-server exec tsx tests/agreement-canon-golden.ts --write-golden

@@ -59,7 +59,7 @@ test("official_details: malformed blocks are refused in plain words, naming the 
 
 test("PDF: the block is a page appended after the canon pages; the canon pages are unchanged; without it the PDF is byte-identical", async () => {
   const input = await fixture(), canon = await renderCanonAgreementPdf(input);
-  assert.equal(`${canon.sha256}  agreement-v0.5.golden.pdf\n`, await readFile(new URL("./fixtures/agreement-v0.5.golden.sha256", import.meta.url), "utf8"));
+  assert.equal(`${canon.sha256}  agreement-v0.6.golden.pdf\n`, await readFile(new URL("./fixtures/agreement-v0.6.golden.sha256", import.meta.url), "utf8"));
   const now = Date.now; Date.now = () => Date.parse(input.record.bound_at) + 1000;
   try {
     const snapshot = { record: input.record, history: [], terms: { door: "generated" as const, text: input.termsText }, agreement_context: input.context };

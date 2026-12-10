@@ -155,7 +155,7 @@ test("launch-route refusal table: every refusal is a stable code and one plain s
         "Serial title, with its ISSN: The Refusal Review — ISSN 2817-123X", "Serial title, with its ISSN: Refusal Quarterly — ISSN 1234-5679"])
         assert.ok(appended.includes(line), line);
       assert.ok(text.indexOf("RETURN RECEIPT") < text.lastIndexOf("OFFICIAL DETAILS — AS BOUND"), "appended after the canon pages");
-      assert.match(text, /Template 0\.5 · Kernel/);
+      assert.match(text, /Template 0\.6 · Kernel/);
     });
     await t.test("OFFICIAL DETAILS — a partly stated block prints 'Not stated.' for each unstated field", async () => {
       const c = { ...claims(), official_details: { legal_entity_name: "Sparse Publisher", jurisdiction: null, registration_number: null,

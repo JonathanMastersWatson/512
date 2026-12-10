@@ -28,7 +28,10 @@ reference pixel, 96 per inch, against 72 points per inch).
   (github.com/undercasetype/Fraunces, commit 7ccdec31, `fonts/ttf/`), licensed under
   the SIL Open Font License 1.1 (`fonts/OFL.txt`). The text optical size is used
   because the document is set at text sizes. Body and headings are both serif.
-- Body: 15px (line 31) → 11.25 pt, line height 1.5 (line 31) → 16.875 pt.
+- Body: the pages' serif reading text, the "Canonical invariants" list (`.aside ol`,
+  serif 14px, line 135) → 10.5 pt, at the pages' line height 1.5 (line 31) → 15.75 pt.
+  (0.5 set the body at the page body size, 15px → 11.25 pt; the operator asked for a
+  smaller, more elegant setting on 2026-12-10.)
 - Title ("512 AGREEMENT"): `.headline`, 32px, weight 600 (line 62) → 24 pt
   SemiBold, line height 1.2, centred.
 - Identity block (the header's lines under the title): body size, centred, set
@@ -72,11 +75,11 @@ reference pixel, 96 per inch, against 72 points per inch).
   },
   "styles": {
     "title": { "font": "semibold", "size": 24, "leading": 28.8, "align": "center", "tracking": 0 },
-    "identity": { "font": "regular", "size": 11.25, "leading": 16.875, "align": "center", "tracking": 0 },
+    "identity": { "font": "regular", "size": 10.5, "leading": 15.75, "align": "center", "tracking": 0 },
     "heading": { "font": "semibold", "size": 9.75, "leading": 14, "align": "left", "tracking": 0.08 },
-    "body": { "font": "regular", "size": 11.25, "leading": 16.875, "align": "left", "tracking": 0 },
-    "bold": { "font": "semibold", "size": 11.25, "leading": 16.875, "align": "left", "tracking": 0 },
-    "quote": { "font": "regular", "size": 11.25, "leading": 16.875, "align": "left", "tracking": 0 },
+    "body": { "font": "regular", "size": 10.5, "leading": 15.75, "align": "left", "tracking": 0 },
+    "bold": { "font": "semibold", "size": 10.5, "leading": 15.75, "align": "left", "tracking": 0 },
+    "quote": { "font": "regular", "size": 10.5, "leading": 15.75, "align": "left", "tracking": 0 },
     "footer": { "font": "regular", "size": 8.25, "leading": 10, "align": "left", "tracking": 0, "color": "ink_secondary" }
   },
   "rules": { "width": 0.75, "color": "rule", "under_title": true, "between_parts": true, "above_footer": true },
