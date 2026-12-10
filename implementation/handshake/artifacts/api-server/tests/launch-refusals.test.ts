@@ -1,4 +1,7 @@
 import { test, mock } from "node:test";
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { createHash, generateKeyPairSync, randomUUID, sign } from "node:crypto";
@@ -11,6 +14,7 @@ import * as kernel from "@workspace/kernel-512";
 const flags = { gcsFail: "" as "" | "terms" | "agreements", trust: "ok" as string, integrity: true, compile: true };
 
 const objects = new Map<string, Buffer>();
+const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 const hashes = (d: Buffer) => { const c = new CRC32C(); c.update(d);
   return { md5Hash: createHash("md5").update(d).digest("base64"), crc32c: c.toString() }; };
 const gcs = http.createServer(async (req, res) => {
@@ -123,6 +127,57 @@ test("launch-route refusal table: every refusal is a stable code and one plain s
       assert.deepEqual(row.metadata.artifacts.map((x: { kind: string }) => x.kind), ["pdf", "json", "vko"]);
       assert.match(row.metadata.generatedTerms.objectPath, /^\/refusal-bucket\/\.private\/terms\//);
     });
+    const stored = async (row: any, kind: string) => objects.get(row.metadata.artifacts.find((a: any) => a.kind === kind).objectPath.slice(1))!;
+    const pdfText = (bytes: Buffer) => { const f = `${tmpdir()}/od-${randomUUID()}.pdf`; writeFileSync(f, bytes);
+      return execFileSync("pdftotext", ["-layout", f, "-"], { encoding: "utf8" }); };
+    await t.test("OFFICIAL DETAILS — a full block is filed with the declaration, carried in the JSON and printed on an appended PDF page", async () => {
+      const official = { legal_entity_name: "Refusal Publishing Ltd.", jurisdiction: "Canada · Ontario",
+        registration_number: "ON-1000123456", tax_number: "123456789RC0001", business_licence_number: "BL-77-2026",
+        serial_titles: [{ title: "The Refusal Review", issn: "2817-123X" }, { title: "Refusal Quarterly", issn: "1234-5679" }] };
+      const c = { ...claims(), official_details: official }, r = await launch(c);
+      assert.equal(r.status, 202, JSON.stringify(r.body));
+      const row = (await pool.query("SELECT state, record_hash, metadata FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rows[0];
+      assert.equal(row.state, "awaiting_delivery_command");
+      // Held: filed with the declaration (snapshot), beside the record, never inside it.
+      assert.deepEqual(row.metadata.snapshot.official_details, official);
+      assert.equal(JSON.stringify(row.metadata.snapshot.record).includes("Refusal Publishing Ltd."), false);
+      // The receipt keeps its six values; the signed manifest seals the documents that carry the block.
+      const body = JSON.parse(row.metadata.body);
+      assert.deepEqual(Object.keys(body.receipt).sort(), ["bound_at", "declaration_hash", "kernel_checksum", "pinned_kernel_version", "terms_hash", "worksheet_ref"]);
+      const json = JSON.parse((await stored(row, "json")).toString("utf8"));
+      assert.deepEqual(json.x_512_handshake.official_details, official);
+      assert.equal(sha(await stored(row, "json")), body.manifest.json_sha256);
+      assert.equal(sha(await stored(row, "pdf")), body.manifest.pdf_sha256);
+      const text = pdfText(await stored(row, "pdf"));
+      const appended = text.slice(text.lastIndexOf("OFFICIAL DETAILS — AS BOUND"));
+      for (const line of ["Legal name: Refusal Publishing Ltd.", "Registered in: Canada · Ontario",
+        "Company or incorporation number: ON-1000123456", "Tax number: 123456789RC0001", "Business licence number: BL-77-2026",
+        "Serial title, with its ISSN: The Refusal Review — ISSN 2817-123X", "Serial title, with its ISSN: Refusal Quarterly — ISSN 1234-5679"])
+        assert.ok(appended.includes(line), line);
+      assert.ok(text.indexOf("RETURN RECEIPT") < text.lastIndexOf("OFFICIAL DETAILS — AS BOUND"), "appended after the canon pages");
+      assert.match(text, /Template 0\.5 · Kernel/);
+    });
+    await t.test("OFFICIAL DETAILS — a partly stated block prints 'Not stated.' for each unstated field", async () => {
+      const c = { ...claims(), official_details: { legal_entity_name: "Sparse Publisher", jurisdiction: null, registration_number: null,
+        tax_number: null, business_licence_number: null, serial_titles: [] } }, r = await launch(c);
+      assert.equal(r.status, 202, JSON.stringify(r.body));
+      const row = (await pool.query("SELECT metadata FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rows[0];
+      assert.deepEqual(row.metadata.snapshot.official_details, { legal_entity_name: "Sparse Publisher", jurisdiction: null,
+        registration_number: null, tax_number: null, business_licence_number: null, serial_titles: [] });
+      const text = pdfText(await stored(row, "pdf"));
+      for (const line of ["Legal name: Sparse Publisher", "Registered in: Not stated.", "Company or incorporation number: Not stated.",
+        "Tax number: Not stated.", "Business licence number: Not stated.", "Serial title, with its ISSN: Not stated."]) assert.ok(text.includes(line), line);
+    });
+    await t.test("OFFICIAL DETAILS — no block: documents in today's shape (no official_details key, no appended page)", async () => {
+      const c = claims(), r = await launch(c);
+      assert.equal(r.status, 202, JSON.stringify(r.body));
+      const row = (await pool.query("SELECT metadata FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rows[0];
+      assert.equal("official_details" in row.metadata.snapshot, false);
+      const json = JSON.parse((await stored(row, "json")).toString("utf8"));
+      assert.deepEqual(Object.keys(json.x_512_handshake), ["receipt", "kernel_record", "terms_text", "witnessing"]);
+      const text = pdfText(await stored(row, "pdf"));
+      assert.doesNotMatch(text, /OFFICIAL DETAILS|Legal name:|Company or incorporation number:|Serial title/);
+    });
     // 400 / 413 — request shape
     await expect("body is not the launch schema", 400, "HANDSHAKE_REQUEST_MALFORMED", () => raw(randomUUID(), "{}"));
     await expect("body is not JSON", 400, "HANDSHAKE_REQUEST_MALFORMED", () => raw(randomUUID(), "{not json"));
@@ -146,6 +201,23 @@ test("launch-route refusal table: every refusal is a stable code and one plain s
     await expect("headless bind declaring a sensitive identifier the kernel did not retain (template 0.5)", 422,
       "AGREEMENT_IDENTIFIER_VALUE_NOT_RETAINED", () => launch(claims({ ...answers(),
         "entity.registration_number": { identifier: "PRIVATE-REFUSAL-ID", verification: "verified", evidence_ref: "publisher:registry-check" } })));
+    await expect("official_details ISSN in the wrong shape (nothing filed)", 422, "HANDSHAKE_OFFICIAL_DETAILS_INVALID", async () => {
+      const c = { ...claims(), official_details: { legal_entity_name: "X", serial_titles: [{ title: "T", issn: "12345678" }] } };
+      const res = await launch(c);
+      assert.match(res.body.error, /^Official details refused: serial_titles item 1 ISSN "12345678" is not in the shape ####-####, with the last character a digit or X\. Nothing was filed\.$/);
+      assert.equal((await pool.query("SELECT 1 FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rowCount, 0);
+      return res; });
+    await expect("official_details serial_titles not a list (nothing filed)", 422, "HANDSHAKE_OFFICIAL_DETAILS_INVALID", async () => {
+      const c = { ...claims(), official_details: { serial_titles: { title: "T", issn: "1234-5679" } } };
+      const res = await launch(c);
+      assert.match(res.body.error, /serial_titles must be a list of title and ISSN pairs\. Nothing was filed\.$/);
+      assert.equal((await pool.query("SELECT 1 FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rowCount, 0);
+      return res; });
+    await expect("official_details on a browser-pickup launch (nothing filed)", 422, "HANDSHAKE_OFFICIAL_DETAILS_INVALID", async () => {
+      const c = claims(); c.declaration_complete = false; delete c.consent; c.answers = { artifact_name: "x" };
+      const res = await launch({ ...c, official_details: { legal_entity_name: "X" } });
+      assert.equal((await pool.query("SELECT 1 FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rowCount, 0);
+      return res; });
     await expect("documents could not be stored after bind", 422, "HANDSHAKE_DOCUMENTS_FAILED", () => { flags.gcsFail = "agreements"; return launch(); });
     // 500 — unexpected
     await expect("storage service error before bind", 500, "HANDSHAKE_OPERATION_FAILED", () => { flags.gcsFail = "terms"; return launch(); });
