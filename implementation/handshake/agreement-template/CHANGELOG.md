@@ -5,6 +5,20 @@ fonts) and every registry act (`VERSIONS.md`), newest first. A change to the wor
 the dress is an edit there, a new version entry in `VERSIONS.md` carrying the new file
 hashes, and an entry here.
 
+## 2026-12-10 — 0.6: body type reduced (dress only; supersedes 0.5 for headless binds)
+
+- Operator request, 2026-12-10: the body text "feels too big" and the document should be
+  more elegant. `PRESENTATION.md` now sets body, identity, bold and quoted lines at
+  10.5 pt with a line height of 15.75 pt; 0.5 had 11.25 pt and 16.875 pt. The new size is
+  the Handshake pages' own serif reading size (`.aside ol`, serif 14px, styles.css line
+  135). Headings, title, footer, colours, rules and faces are unchanged.
+- `PRESENTATION.md` SHA-256 `cb13fc3d1f469742b7468c11e8c77a7c030fe0b29a09cba04dcbe5a6da008fa6`. `CANON.md` and
+  `FIELD-MAP.json` are unchanged: the plan text of the golden render is identical except
+  for the version line, and the golden PDF was re-struck under 0.6.
+- Registry: 0.6 is OF RECORD for headless binds and 0.5 is SUPERSEDED. The incumbent stays
+  OF RECORD for browser completions. Legal review stays DEFERRED, required before go-live,
+  not waived. Filed agreements are never re-rendered.
+
 ## 2026-11-28 — 0.5 promoted for headless binds; dressed in the parchment presentation
 
 - Registry act (operator decision 2026-11-28): 0.5 is OF RECORD for headless binds,

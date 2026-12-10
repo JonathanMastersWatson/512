@@ -5,7 +5,7 @@
 The Machine Speed Papers — Series
 
 [HEADER#2]
-Template 0.5 · Kernel 512-kernel/1.3.2
+Template 0.6 · Kernel 512-kernel/1.3.2
 
 [status]
 Unwitnessed declaration. Not a countersigned agreement.

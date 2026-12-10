@@ -32,7 +32,7 @@ async function scratchCanon(edit?: { canon?: (s: string) => string; presentation
   if (edit?.presentation) await writeFile(join(dir, "PRESENTATION.md"), edit.presentation(await readFile(join(dir, "PRESENTATION.md"), "utf8")));
   const versions = await readFile(join(dir, "VERSIONS.md"), "utf8");
   let registry = parseRegistry(versions) as any[];
-  if (edit?.rehash) registry = registry.map(e => e.version === "0.5"
+  if (edit?.rehash) registry = registry.map(e => e.version === "0.6"
     ? { ...e, canon_sha256: sha(Buffer.from(require_(join(dir, "CANON.md")))) } : e);
   if (edit?.registry) registry = edit.registry(registry);
   await writeFile(join(dir, "VERSIONS.md"), versions.replace(/```json\n[\s\S]*?\n```/, "```json\n" + JSON.stringify(registry, null, 2) + "\n```"));
@@ -41,16 +41,16 @@ async function scratchCanon(edit?: { canon?: (s: string) => string; presentation
 import { readFileSync } from "node:fs";
 const require_ = (p: string) => readFileSync(p);
 
-test("canon home: words, map, dress, registry, log and the dress's fonts; hashes are the ones registered for 0.5", async () => {
+test("canon home: words, map, dress, registry, log and the dress's fonts; hashes are the ones registered for 0.6", async () => {
   assert.deepEqual((await readdir(CANON)).sort(), ["CANON.md", "CHANGELOG.md", "FIELD-MAP.json", "PRESENTATION.md", "VERSIONS.md", "fonts"]);
   assert.deepEqual((await readdir(join(CANON, "fonts"))).sort(), ["Fraunces9pt-Regular.ttf", "Fraunces9pt-SemiBold.ttf", "OFL.txt"]);
-  const v05 = AGREEMENT_TEMPLATE_REGISTRY.find(e => e.version === "0.5")!;
-  assert.equal(sha(await readFile(join(CANON, "CANON.md"))), v05.canon_sha256);
-  assert.equal(sha(await readFile(join(CANON, "FIELD-MAP.json"))), v05.field_map_sha256);
-  assert.equal(sha(await readFile(join(CANON, "PRESENTATION.md"))), v05.presentation_sha256);
-  const { presentation } = await loadCanon("0.5");
+  const v06 = AGREEMENT_TEMPLATE_REGISTRY.find(e => e.version === "0.6")!;
+  assert.equal(sha(await readFile(join(CANON, "CANON.md"))), v06.canon_sha256);
+  assert.equal(sha(await readFile(join(CANON, "FIELD-MAP.json"))), v06.field_map_sha256);
+  assert.equal(sha(await readFile(join(CANON, "PRESENTATION.md"))), v06.presentation_sha256);
+  const { presentation } = await loadCanon("0.6");
   for (const font of Object.values(presentation.fonts)) assert.equal(sha(await readFile(join(CANON, font.file))), font.sha256);
-  assert.equal(v05.canon_sha256, "a20e64ed21027c85c2bd6993f1002b6e10a7e41d8beee11df4cf3eee00d97b67");
+  assert.equal(v06.canon_sha256, "a20e64ed21027c85c2bd6993f1002b6e10a7e41d8beee11df4cf3eee00d97b67");
 });
 
 test("one place: no canon line is restated in the app's source (other documents' own texts excepted)", async () => {
@@ -72,7 +72,7 @@ test("one place: no canon line is restated in the app's source (other documents'
 });
 
 test("field map matches the kernel: every worksheet field but the two service-computed ones, CORE then DEEP", async () => {
-  const { map } = await loadCanon("0.5");
+  const { map } = await loadCanon("0.6");
   const mapped = map.sections.flatMap(s => [...s.core, ...s.deep, ...(s.sentence ?? [])]);
   assert.equal(mapped.length, 37); assert.equal(new Set(mapped).size, 37);
   assert.deepEqual(new Set(mapped), new Set(CORE_FIELDS.map(f => f.id).filter(id => !map.never_in_sections.includes(id))));
@@ -84,24 +84,24 @@ test("field map matches the kernel: every worksheet field but the two service-co
   assert.deepEqual(map.sections.filter(s => s.attestation).map(s => s.attestation!.id).sort(), FIXED_ATTESTATIONS.map(a => a.id).sort());
 });
 
-test("GOLDEN RECORD: 826204a4 rendered under v0.5 matches the checked-in golden byte-for-byte", async () => {
+test("GOLDEN RECORD: 826204a4 rendered under v0.6 matches the checked-in golden byte-for-byte", async () => {
   const input = await fixture();
   assert.equal(input.record.record_hash, "842d0cfebccd7a7fe180d10715291976598386d9406c113a3f7889fb53fd8929");
   assert.equal((await validateBindRecord(input.record)).ok, true);
   assert.equal(await verifyBindRecordHash(input.record), true);
-  const output = await renderCanonAgreementPdf(input, "0.5");
-  assert.deepEqual(output.bytes, await readFile(new URL("agreement-v0.5.golden.pdf", fixtures)));
-  assert.equal(`${output.sha256}  agreement-v0.5.golden.pdf\n`, await readFile(new URL("agreement-v0.5.golden.sha256", fixtures), "utf8"));
+  const output = await renderCanonAgreementPdf(input, "0.6");
+  assert.deepEqual(output.bytes, await readFile(new URL("agreement-v0.6.golden.pdf", fixtures)));
+  assert.equal(`${output.sha256}  agreement-v0.6.golden.pdf\n`, await readFile(new URL("agreement-v0.6.golden.sha256", fixtures), "utf8"));
   assert.equal(output.plan.blocks.map(b => `[${b.slot}]\n${b.text}`).join("\n\n") + "\n",
-    await readFile(new URL("agreement-v0.5.golden.txt", fixtures), "utf8"));
+    await readFile(new URL("agreement-v0.6.golden.txt", fixtures), "utf8"));
   assert.deepEqual(output.fallbacks, ["channel_name: using artifact_name", "account_name: using accountable_party"]);
 });
 
 test("DETERMINISM: 100 renders of one record give one file hash", async () => {
   const input = await fixture(), hashes = new Set<string>();
-  for (let i = 0; i < 100; i++) hashes.add((await renderCanonAgreementPdf(input, "0.5")).sha256);
+  for (let i = 0; i < 100; i++) hashes.add((await renderCanonAgreementPdf(input, "0.6")).sha256);
   assert.equal(hashes.size, 1);
-  assert.equal([...hashes][0], (await readFile(new URL("agreement-v0.5.golden.sha256", fixtures), "utf8")).split(" ")[0]);
+  assert.equal([...hashes][0], (await readFile(new URL("agreement-v0.6.golden.sha256", fixtures), "utf8")).split(" ")[0]);
 });
 
 test("SLOT ISOLATION: one changed answer changes only that field's lines", async () => {
@@ -121,7 +121,7 @@ test("DECLINE COVERAGE: every DEEP decline renders 'Not stated.' in its fixed pl
   const input = await fixture();
   const deep = new Set(CORE_FIELDS.filter(f => f.tier === "DEEP").map(f => f.id));
   for (const f of input.record.fields) if (deep.has(f.id)) { f.state = "declared_null"; f.value = null; }
-  const { map, model } = await loadCanon("0.5"), plan = await planCanonAgreement(input);
+  const { map, model } = await loadCanon("0.6"), plan = await planCanonAgreement(input);
   const ids = plan.blocks.flatMap(b => b.fieldIds ?? []);
   assert.equal(ids.length, 37); assert.equal(new Set(ids).size, 37);
   const labels = new Map(model.sections.flatMap(s => s.lines.flatMap(l => l.kind === "field" ? [[l.slot, l.label] as const] : [])));
@@ -195,28 +195,30 @@ test("refusals are named, never improvised", async () => {
 test("canon cannot drift: an edited CANON.md without a new registered version refuses; a broken map order refuses", async () => {
   const input = await fixture();
   const edited = await scratchCanon({ canon: s => s.replace("Lands shut out:", "Countries excluded:") });
-  await assert.rejects(planCanonAgreement(input, "0.5", edited), /AGREEMENT_CANON_DRIFT/);
+  await assert.rejects(planCanonAgreement(input, "0.6", edited), /AGREEMENT_CANON_DRIFT/);
   const reordered = await scratchCanon({ rehash: true, canon: s => s.replace("LEI: ⟦identity.lei⟧\nDUNS: ⟦identity.duns⟧", "DUNS: ⟦identity.duns⟧\nLEI: ⟦identity.lei⟧") });
-  await assert.rejects(planCanonAgreement(input, "0.5", reordered), /AGREEMENT_CANON_FIELD_ORDER/);
+  await assert.rejects(planCanonAgreement(input, "0.6", reordered), /AGREEMENT_CANON_FIELD_ORDER/);
   // A deliberate wording change, registered, renders the new words: an edit there, not a dig through code.
   const reworded = await scratchCanon({ rehash: true, canon: s => s.replace("Lands shut out:", "Countries excluded:") });
-  assert.equal((await planCanonAgreement(input, "0.5", reworded)).blocks.find(b => b.slot === "access.geographic_restrictions")?.text,
+  assert.equal((await planCanonAgreement(input, "0.6", reworded)).blocks.find(b => b.slot === "access.geographic_restrictions")?.text,
     "Countries excluded: Not stated.");
 });
 
-test("REGISTRY: 0.5 OF RECORD for headless binds, incumbent OF RECORD for browser completions, scope and blockers recorded", async () => {
-  const v05 = AGREEMENT_TEMPLATE_REGISTRY.find(e => e.version === "0.5")!;
+test("REGISTRY: 0.6 OF RECORD for headless binds, incumbent OF RECORD for browser completions, scope and blockers recorded", async () => {
+  const v06 = AGREEMENT_TEMPLATE_REGISTRY.find(e => e.version === "0.6")!;
   const incumbent = AGREEMENT_TEMPLATE_REGISTRY.find(e => e.version === "incumbent")!;
-  assert.equal(v05.status, "OF RECORD"); assert.deepEqual(v05.scope!.bind_paths, ["headless"]);
+  assert.equal(v06.status, "OF RECORD"); assert.deepEqual(v06.scope!.bind_paths, ["headless"]);
   assert.equal(incumbent.status, "OF RECORD"); assert.deepEqual(incumbent.scope!.bind_paths, ["browser_completion"]);
-  assert.equal(v05.decision.by, "operator"); assert.equal(v05.decision.date, "2026-11-28");
-  assert.match(v05.decision.text, /Promoted to template of record for headless binds/);
-  assert.equal(v05.legal_review.state, "DEFERRED"); assert.equal(v05.legal_review.outcome, null);
-  assert.deepEqual((v05 as any).blockers.map((b: any) => b.path), ["headless", "browser_completion", "browser_completion"]);
+  assert.equal(v06.decision.by, "operator"); assert.equal(v06.decision.date, "2026-12-10");
+  assert.match(v06.decision.text, /body type reduced from 11\.25 pt to 10\.5 pt/);
+  const v05 = AGREEMENT_TEMPLATE_REGISTRY.find(e => e.version === "0.5")!;
+  assert.equal(v05.status, "SUPERSEDED"); assert.equal(v05.scope, undefined);
+  assert.equal(v06.legal_review.state, "DEFERRED"); assert.equal(v06.legal_review.outcome, null);
+  assert.deepEqual((v06 as any).blockers.map((b: any) => b.path), ["headless", "browser_completion", "browser_completion"]);
   assert.equal(AGREEMENT_TEMPLATE_REGISTRY.find(e => e.version === "0.3")!.status, "SUPERSEDED");
-  assert.equal(ofRecordTemplate(AGREEMENT_TEMPLATE_REGISTRY, "headless").version, "0.5");
+  assert.equal(ofRecordTemplate(AGREEMENT_TEMPLATE_REGISTRY, "headless").version, "0.6");
   assert.equal(ofRecordTemplate(AGREEMENT_TEMPLATE_REGISTRY, "browser_completion").version, "incumbent");
-  assert.equal(requireBindingTemplate("0.5").version, "0.5");
+  assert.equal(requireBindingTemplate("0.6").version, "0.6");
   assert.throws(() => requireBindingTemplate("0.3"), /AGREEMENT_TEMPLATE_REVIEW_REQUIRED/);
   // Exactly one OF RECORD per path: an overlapping or missing scope is refused.
   assert.throws(() => ofRecordTemplate(AGREEMENT_TEMPLATE_REGISTRY.map(e => e.version === "incumbent" ? { ...e, scope: undefined } : e)),
@@ -225,7 +227,7 @@ test("REGISTRY: 0.5 OF RECORD for headless binds, incumbent OF RECORD for browse
     /exactly one OF RECORD required for browser_completion/);
 });
 
-test("SELECTION: a headless bind renders 0.5 (face names 0.5); a browser completion renders the incumbent, bytes unchanged", async () => {
+test("SELECTION: a headless bind renders the canon version of record (face names it); a browser completion renders the incumbent, bytes unchanged", async () => {
   const input = await fixture();
   await withinBound(input, async () => {
     const terms = { door: "generated" as const, text: input.termsText };
@@ -234,13 +236,13 @@ test("SELECTION: a headless bind renders 0.5 (face names 0.5); a browser complet
     assert.equal(bindPath(headless), "headless"); assert.equal(bindPath(browser), "browser_completion");
     const incumbent = await generateDocuments(browser);
     const h = await generateOfRecordDocuments(headless), b = await generateOfRecordDocuments(browser);
-    assert.deepEqual(h.pdf, (await renderCanonAgreementPdf(input, "0.5")).bytes);
+    assert.deepEqual(h.pdf, (await renderCanonAgreementPdf(input, "0.6")).bytes);
     assert.deepEqual(h.json, incumbent.json); assert.deepEqual(h.receipt, incumbent.receipt);
     assert.deepEqual(b.pdf, incumbent.pdf); assert.deepEqual(b.json, incumbent.json);
     const hFace = await pdfText(h.pdf, "face-headless"), bFace = await pdfText(b.pdf, "face-browser");
-    assert.match(hFace, /Template 0\.5 · Kernel 512-kernel\//);
+    assert.match(hFace, /Template 0\.6 · Kernel 512-kernel\//);
     assert.match(bFace, /512 HANDSHAKE — BOUND AGREEMENT/);
-    assert.doesNotMatch(bFace, /Template 0\.5/); // the incumbent names no template version on its face (declared gap)
+    assert.doesNotMatch(bFace, /Template 0\.[0-9]/); // the incumbent names no template version on its face (declared gap)
     // No fallback: a headless bind whose consent cannot be read is refused by name, never re-routed.
     await assert.rejects(makeOfRecordGenerator()({ ...headless, agreement_context: { ...input.context, witnessing: undefined } as never }),
       /AGREEMENT_WITNESSING_UNKNOWN/);
@@ -254,7 +256,7 @@ test("DETERMINISM on the headless bind path: 100 binds-renders of one record giv
     for (let i = 0; i < 100; i++) hashes.add(sha((await generateOfRecordDocuments(snapshot)).pdf));
   });
   assert.equal(hashes.size, 1);
-  assert.equal([...hashes][0], (await readFile(new URL("agreement-v0.5.golden.sha256", fixtures), "utf8")).split(" ")[0]);
+  assert.equal([...hashes][0], (await readFile(new URL("agreement-v0.6.golden.sha256", fixtures), "utf8")).split(" ")[0]);
 });
 
 test("DRESS: cream ground on every page, Fraunces embedded, hairline rules; the dress changes no word", async () => {
@@ -274,9 +276,9 @@ test("DRESS: cream ground on every page, Fraunces embedded, hairline rules; the 
   }
   // Words untouched: the dressed render's plan equals the checked-in plan text, block for block.
   assert.equal(out.plan.blocks.map(b => `[${b.slot}]\n${b.text}`).join("\n\n") + "\n",
-    await readFile(new URL("agreement-v0.5.golden.txt", fixtures), "utf8"));
+    await readFile(new URL("agreement-v0.6.golden.txt", fixtures), "utf8"));
   const edited = await scratchCanon({ presentation: s => s.replace('"ground": "#f4f1ea"', '"ground": "#ffffff"') });
-  await assert.rejects(renderCanonAgreementPdf(input, "0.5", { canon: edited }), /AGREEMENT_CANON_DRIFT/);
+  await assert.rejects(renderCanonAgreementPdf(input, "0.6", { canon: edited }), /AGREEMENT_CANON_DRIFT/);
 });
 
 test("NO-MODEL PATH: the rendering path imports nothing that could call a model, the network or the clock", async () => {

@@ -196,15 +196,20 @@ export function parsePresentation(markdown: string): Presentation {
 }
 
 /** Load the canon folder and the registry entry whose recorded hashes match it: words, map and dress. */
-export async function loadCanon(version: string, dir = canonDir()) {
+export async function loadCanon(version?: string, dir = canonDir()) {
   const [canon, mapBytes, versions, presentationBytes] = await Promise.all([
     readFile(`${dir}/CANON.md`), readFile(`${dir}/FIELD-MAP.json`), readFile(`${dir}/VERSIONS.md`, "utf8"),
     readFile(`${dir}/PRESENTATION.md`)]);
-  const entry = parseRegistry(versions).find(e => e.version === version && e.renderer === "canon")
-    ?? fail("AGREEMENT_TEMPLATE_UNKNOWN", `No canon version ${version} in VERSIONS.md.`);
-  if (entry.canon_sha256 !== sha256(canon) || entry.field_map_sha256 !== sha256(mapBytes)
-    || entry.presentation_sha256 !== sha256(presentationBytes))
-    fail("AGREEMENT_CANON_DRIFT", `CANON.md, FIELD-MAP.json or PRESENTATION.md differs from the hashes recorded for ${version}; register a new version.`);
+  const matches = (e: RegistryEntry) => e.canon_sha256 === sha256(canon) && e.field_map_sha256 === sha256(mapBytes)
+    && e.presentation_sha256 === sha256(presentationBytes);
+  const canonEntries = parseRegistry(versions).filter(e => e.renderer === "canon");
+  // No version named: the one canon version the folder's files are registered as (no version literal in code).
+  const entry = version === undefined
+    ? (canonEntries.filter(matches).length === 1 ? canonEntries.find(matches)!
+      : fail("AGREEMENT_CANON_DRIFT", "The canon folder matches no single registered version."))
+    : canonEntries.find(e => e.version === version) ?? fail("AGREEMENT_TEMPLATE_UNKNOWN", `No canon version ${version} in VERSIONS.md.`);
+  if (!matches(entry))
+    fail("AGREEMENT_CANON_DRIFT", `CANON.md, FIELD-MAP.json or PRESENTATION.md differs from the hashes recorded for ${entry.version}; register a new version.`);
   const map = JSON.parse(mapBytes.toString("utf8")) as FieldMap;
   const presentation = parsePresentation(presentationBytes.toString("utf8"));
   return { entry, map, presentation, model: parseCanon(canon.toString("utf8"), map) };
@@ -244,8 +249,9 @@ function fieldText(field: BindField | undefined, id: string, label: string, map:
   return `${label}: ${value}`;
 }
 
-export async function planCanonAgreement(input: CanonRenderInput, version = "0.5", dir = canonDir()) {
-  const { map, model, presentation } = await loadCanon(version, dir);
+export async function planCanonAgreement(input: CanonRenderInput, requested?: string, dir = canonDir()) {
+  const { map, model, presentation, entry } = await loadCanon(requested, dir);
+  const version = entry.version;
   const { record, termsText, context } = input;
   if (!Number.isFinite(Date.parse(record.bound_at))) fail("AGREEMENT_BOUND_AT_INVALID", "bound_at");
   let statusLine: string;
@@ -339,7 +345,7 @@ export async function planCanonAgreement(input: CanonRenderInput, version = "0.5
 
 // ---------- PDF: the dress (PRESENTATION.md) ----------
 const color = (hex: string) => rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255);
-export async function renderCanonAgreementPdf(input: CanonRenderInput, version = "0.5", dirs: { canon?: string } = {}) {
+export async function renderCanonAgreementPdf(input: CanonRenderInput, version?: string, dirs: { canon?: string } = {}) {
   const plan = await planCanonAgreement(input, version, dirs.canon ?? canonDir());
   const dress = plan.presentation;
   const pdf = await PDFDocument.create({ updateMetadata: false }); // no render-clock dates
