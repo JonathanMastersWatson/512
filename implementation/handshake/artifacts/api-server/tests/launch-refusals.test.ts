@@ -168,13 +168,31 @@ test("launch-route refusal table: every refusal is a stable code and one plain s
       for (const line of ["Legal name: Sparse Publisher", "Registered in: Not stated.", "Company or incorporation number: Not stated.",
         "Tax number: Not stated.", "Business licence number: Not stated.", "Serial title, with its ISSN: Not stated."]) assert.ok(text.includes(line), line);
     });
+    await t.test("CAPACITY — a declaration bound with 'on behalf of' carries it in the record, JSON and PDF; read back", async () => {
+      const c = { ...claims(), capacities: ["publish_on_behalf_of_named_principals"] }, r = await launch(c);
+      assert.equal(r.status, 202, JSON.stringify(r.body));
+      const row = (await pool.query("SELECT state, metadata FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rows[0];
+      assert.equal(row.state, "awaiting_delivery_command");
+      const statement = "The participant may publish on behalf of named principals, and answers for those declarations as its own.";
+      assert.deepEqual(row.metadata.snapshot.capacities, [{ id: "publish_on_behalf_of_named_principals", statement }]);
+      const body = JSON.parse(row.metadata.body);
+      const jsonBytes = await stored(row, "json"), json = JSON.parse(jsonBytes.toString("utf8"));
+      assert.deepEqual(json.x_512_handshake.capacities, [{ id: "publish_on_behalf_of_named_principals", statement }]);
+      assert.equal(sha(jsonBytes), body.manifest.json_sha256); // the signed return seals the JSON that carries it
+      const text = pdfText(await stored(row, "pdf")).replace(/\s+/g, " ");
+      assert.ok(text.includes("STANDING CAPACITY — AS BOUND") && text.includes(statement));
+      console.info("CAPACITY_READ_BACK " + JSON.stringify({ handoff_id: c.handoff_id, declaration_hash: row.metadata.snapshot.record.record_hash,
+        snapshot_capacities: row.metadata.snapshot.capacities, json_capacities: json.x_512_handshake.capacities,
+        pdf_line: text.slice(text.indexOf("STANDING CAPACITY"), text.indexOf("Bound with the declaration")).trim() }));
+    });
     await t.test("OFFICIAL DETAILS — no block: documents in today's shape (no official_details key, no appended page)", async () => {
       const c = claims(), r = await launch(c);
       assert.equal(r.status, 202, JSON.stringify(r.body));
       const row = (await pool.query("SELECT metadata FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rows[0];
       assert.equal("official_details" in row.metadata.snapshot, false);
       const json = JSON.parse((await stored(row, "json")).toString("utf8"));
-      assert.deepEqual(Object.keys(json.x_512_handshake), ["receipt", "kernel_record", "terms_text", "witnessing"]);
+      assert.deepEqual(Object.keys(json.x_512_handshake), ["receipt", "kernel_record", "terms_text", "witnessing"]); // no capacities either
+      assert.equal("capacities" in row.metadata.snapshot, false);
       const text = pdfText(await stored(row, "pdf"));
       assert.doesNotMatch(text, /OFFICIAL DETAILS|Legal name:|Company or incorporation number:|Serial title/);
     });
@@ -216,6 +234,15 @@ test("launch-route refusal table: every refusal is a stable code and one plain s
     await expect("official_details on a browser-pickup launch (nothing filed)", 422, "HANDSHAKE_OFFICIAL_DETAILS_INVALID", async () => {
       const c = claims(); c.declaration_complete = false; delete c.consent; c.answers = { artifact_name: "x" };
       const res = await launch({ ...c, official_details: { legal_entity_name: "X" } });
+      assert.equal((await pool.query("SELECT 1 FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rowCount, 0);
+      return res; });
+    await expect("capacities naming something that is not a standing capacity (nothing filed)", 422, "HANDSHAKE_CAPACITIES_INVALID", async () => {
+      const c = { ...claims(), capacities: ["sponsor:Acme"] }, res = await launch(c);
+      assert.equal((await pool.query("SELECT 1 FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rowCount, 0);
+      return res; });
+    await expect("capacities on a browser-pickup launch (nothing filed)", 422, "HANDSHAKE_CAPACITIES_INVALID", async () => {
+      const c = claims(); c.declaration_complete = false; delete c.consent; c.answers = { artifact_name: "x" };
+      const res = await launch({ ...c, capacities: ["publish_on_behalf_of_named_principals"] });
       assert.equal((await pool.query("SELECT 1 FROM handshake_deliveries WHERE handoff_id=$1", [c.handoff_id])).rowCount, 0);
       return res; });
     await expect("documents could not be stored after bind", 422, "HANDSHAKE_DOCUMENTS_FAILED", () => { flags.gcsFail = "agreements"; return launch(); });

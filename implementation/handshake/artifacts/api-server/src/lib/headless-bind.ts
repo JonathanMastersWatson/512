@@ -14,6 +14,7 @@ import { type AgreementSnapshot } from "./agreement-template-registry";
 import { generateBindArtifacts } from "./agreement-vko";
 import { AgreementCanonError } from "./agreement-canon";
 import { validateOfficialDetails } from "./official-details";
+import { validateCapacities } from "./standing-capacities";
 import { returnBody } from "./return-delivery";
 
 async function fetchOwnTerms(uri: string): Promise<Buffer> {
@@ -136,6 +137,7 @@ export async function bindHeadlessly(id: string, launch: Launch, prepared: Retur
       : JSON.stringify(checks)}.`, "HANDSHAKE_KERNEL_REFUSED");
   }
   const official = validateOfficialDetails(launch.official_details);
+  const capacities = validateCapacities(launch.capacities);
   const snapshot: AgreementSnapshot = {
     record, history: [], terms: { door: prepared.hosted ? "existing" : "generated", text },
     agreement_context: {
@@ -145,6 +147,8 @@ export async function bindHeadlessly(id: string, launch: Launch, prepared: Retur
     },
     // Filed with the declaration record, beside it, never inside it: the kernel record is unchanged.
     ...(official ? { official_details: official } : {}),
+    // Standing capacities declared at bind (absent when none: nothing is assumed or back-filled).
+    ...(capacities ? { capacities } : {}),
   };
   await pool.query(`UPDATE handshake_deliveries SET record_hash=$2,metadata=metadata || $3::jsonb WHERE id=$1`,
     [id, record.record_hash, JSON.stringify({ boundAt: record.bound_at, headless: true,

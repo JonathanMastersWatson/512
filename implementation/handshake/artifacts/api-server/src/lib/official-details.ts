@@ -112,12 +112,24 @@ export function officialDetailsLines(od: OfficialDetails): string[] {
 const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 const color = (hex: string) => rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255);
 
+/** Appends one "Official details — as bound" page after the agreement's pages. */
+export function appendOfficialDetailsPage(agreementPdf: Uint8Array, od: OfficialDetails, declarationHash: string, dir = canonDir()) {
+  const w = OFFICIAL_DETAILS_PAGE;
+  return appendAsBoundPage(agreementPdf, {
+    heading: w.heading, subject: "Official details",
+    groups: [[w.lead], officialDetailsLines(od), [w.bound_with.replace("{declaration_hash}", declarationHash)]],
+    footer: w.footer.replace("{declaration_short}", declarationHash.slice(0, 16)),
+  }, dir);
+}
+
 /**
- * Appends one "Official details — as bound" page after the agreement's pages. The existing pages'
+ * An "as bound" page appended after the agreement's pages: a letterspaced heading over a hairline, then
+ * groups of lines with a paragraph gap between groups, and its own footer strip. The existing pages'
  * content is not redrawn or renumbered; the page wears the agreement's own dress (PRESENTATION.md,
  * read, never changed). Deterministic: no clock (the document's own dates are kept), fonts embedded.
  */
-export async function appendOfficialDetailsPage(agreementPdf: Uint8Array, od: OfficialDetails, declarationHash: string, dir = canonDir()) {
+export type AsBoundPage = { heading: string; subject: string; groups: string[][]; footer: string };
+export async function appendAsBoundPage(agreementPdf: Uint8Array, content: AsBoundPage, dir = canonDir()) {
   const dress = parsePresentation(await readFile(`${dir}/PRESENTATION.md`, "utf8"));
   const pdf = await PDFDocument.load(agreementPdf, { updateMetadata: false });
   pdf.registerFontkit(fontkit);
@@ -127,13 +139,13 @@ export async function appendOfficialDetailsPage(agreementPdf: Uint8Array, od: Of
     return bytes;
   }));
   const fonts = { regular: await pdf.embedFont(fontBytes[0], { subset: true }), semibold: await pdf.embedFont(fontBytes[1], { subset: true }) };
-  const w = OFFICIAL_DETAILS_PAGE;
-  const body = [w.lead, ...officialDetailsLines(od), w.bound_with.replace("{declaration_hash}", declarationHash)];
-  const footer = w.footer.replace("{declaration_short}", declarationHash.slice(0, 16));
+  const w = content, footer = content.footer;
+  const body = content.groups.flat();
+  const opensGroup = new Set(content.groups.slice(1).map((_, g) => content.groups.slice(0, g + 1).flat().length));
   const supported = new Set([...fonts.regular.getCharacterSet()].filter(c => fonts.semibold.getCharacterSet().includes(c)));
   for (const char of [w.heading, ...body, footer].join(""))
     if (!supported.has(char.codePointAt(0)!))
-      throw new DeliveryError(422, `Official details contain a character the agreement's typeface cannot print (U+${char.codePointAt(0)!.toString(16).toUpperCase()}); nothing is substituted.`, "AGREEMENT_FONT_UNSUPPORTED");
+      throw new DeliveryError(422, `${content.subject} contain a character the agreement's typeface cannot print (U+${char.codePointAt(0)!.toString(16).toUpperCase()}); nothing is substituted.`, "AGREEMENT_FONT_UNSUPPORTED");
   const { width: W, height: H, margin_x: X, margin_top: TOP, footer_baseline: FOOT } = dress.page;
   const measure = W - 2 * X, ink = color(dress.colors.ink);
   const hs = dress.styles.heading, bs = dress.styles.body, fs = dress.styles.footer;
@@ -165,7 +177,7 @@ export async function appendOfficialDetailsPage(agreementPdf: Uint8Array, od: Of
   page.drawLine({ start: { x: X, y: y + hs.leading / 2 }, end: { x: W - X, y: y + hs.leading / 2 }, thickness: dress.rules.width, color: color(dress.colors.rule) });
   y -= dress.spacing.rule_to_heading;
   body.forEach((t, i) => {
-    if (i === 1 || i === body.length - 1) y -= dress.spacing.paragraph_gap;
+    if (opensGroup.has(i)) y -= dress.spacing.paragraph_gap;
     for (const l of wrap(t, fonts[bs.font], bs.size)) {
       if (y < floor) { page = newPage(); y = H - TOP; }
       page.drawText(l, { x: X, y, size: bs.size, font: fonts[bs.font], color: ink }); y -= bs.leading;

@@ -8,7 +8,7 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
-    ,"test": "tsx --experimental-test-module-mocks --test tests/handshake-return.test.ts tests/startup-return-key.test.ts tests/prime-identity.test.ts tests/identity-words.test.ts tests/platform-registration.test.ts tests/headless-bind.test.ts tests/agreement-template.test.ts tests/agreement-vko.test.ts tests/launch-refusals.test.ts tests/agreement-canon.test.ts tests/official-details.test.ts"
+    ,"test": "tsx --experimental-test-module-mocks --test tests/handshake-return.test.ts tests/startup-return-key.test.ts tests/prime-identity.test.ts tests/identity-words.test.ts tests/platform-registration.test.ts tests/headless-bind.test.ts tests/agreement-template.test.ts tests/agreement-vko.test.ts tests/launch-refusals.test.ts tests/agreement-canon.test.ts tests/official-details.test.ts tests/standing-capacities.test.ts"
   },
   "dependencies": {
     "@google-cloud/storage": "^8.4.0",

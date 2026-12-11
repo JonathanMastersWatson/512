@@ -4,6 +4,7 @@ import { digest, DeliveryError, type Launch } from "./handoff-auth";
 import { verifyLaunchWithIdentity } from "./prime-identity";
 import { validateCarriedAnswers } from "./carried-answers";
 import { validateOfficialDetails } from "./official-details";
+import { validateCapacities } from "./standing-capacities";
 import { prepareHeadless, bindHeadlessly } from "./headless-bind";
 import { discardUnboundGeneratedTerms } from "./agreement-storage";
 import { logger } from "./logger";
@@ -24,6 +25,11 @@ export async function receiveLaunch(handoffId: string, envelope: string) {
   if (official && launch.declaration_complete !== true)
     throw new DeliveryError(422, "Official details can only travel with a complete bind launch; this launch hands the declaration to a browser, which does not carry them. Nothing was filed.",
       "HANDSHAKE_OFFICIAL_DETAILS_INVALID");
+  // Standing capacities: checked before anything is registered, so a refusal files nothing.
+  const capacities = validateCapacities(JSON.parse(Buffer.from(envelope.split(".")[1], "base64url").toString("utf8")).capacities);
+  if (capacities && launch.declaration_complete !== true)
+    throw new DeliveryError(422, "Standing capacities can only travel with a complete bind launch; this launch hands the declaration to a browser, which does not carry them. Nothing was filed.",
+      "HANDSHAKE_CAPACITIES_INVALID");
   const prepared = launch.declaration_complete === true ? prepareHeadless(launch) : undefined;
   const token = randomBytes(32).toString("base64url"), id = randomUUID();
   const inserted = await pool.query(`
