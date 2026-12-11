@@ -31,6 +31,8 @@ export const launchClaims = z.object({
   account_name: z.string().min(1).max(420).optional(),
   // The publisher's official details (account level in VEX PRIME); structure checked by official-details.ts.
   official_details: z.unknown().optional(),
+  // Standing capacities the participant declares (e.g. on behalf of named principals); checked by standing-capacities.ts.
+  capacities: z.unknown().optional(),
 }).strict();
 export type Launch = z.infer<typeof launchClaims>;
 export const commandClaims = z.object({

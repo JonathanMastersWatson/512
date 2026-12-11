@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { generateDocuments, type Snapshot } from "./agreement-documents";
 import type { AgreementContext } from "./agreement-template";
 import { appendOfficialDetailsPage, validateOfficialDetails } from "./official-details";
+import { appendCapacitiesPage, validateCapacities } from "./standing-capacities";
 import { canonDir, parseRegistry, renderCanonAgreementPdf, type CanonContext, type RegistryEntry } from "./agreement-canon";
 
 /**
@@ -45,10 +46,16 @@ export function requireBindingTemplate(version: string, registry = AGREEMENT_TEM
     throw new Error(`AGREEMENT_TEMPLATE_REVIEW_REQUIRED: ${version} is not an approved OF RECORD template.`);
   return t;
 }
-/** The official details page goes after the agreement's own pages; without the block the PDF is untouched. */
-const withOfficialDetails = async (pdf: Buffer, snapshot: AgreementSnapshot) => {
+/**
+ * "As bound" pages go after the agreement's own pages: official details, then standing capacities.
+ * Without either block the PDF is untouched.
+ */
+const withAsBoundPages = async (pdf: Buffer, snapshot: AgreementSnapshot) => {
   const od = snapshot.official_details === undefined ? undefined : validateOfficialDetails(snapshot.official_details);
-  return od ? appendOfficialDetailsPage(pdf, od, snapshot.record.record_hash) : pdf;
+  const capacities = snapshot.capacities === undefined ? undefined : validateCapacities(snapshot.capacities.map(c => c.id));
+  let out = od ? await appendOfficialDetailsPage(pdf, od, snapshot.record.record_hash) : pdf;
+  if (capacities) out = await appendCapacitiesPage(out, capacities, snapshot.record.record_hash);
+  return out;
 };
 /**
  * New binds only. The template is the one OF RECORD for the bind's own path. A canon refusal is
@@ -63,14 +70,14 @@ export function makeOfRecordGenerator(registry: readonly RegistryEntry[] = AGREE
     const template = requireBindingTemplate(ofRecordTemplate(registry, bindPath(snapshot)).version, registry);
     const documents = await generateDocuments(snapshot);
     if (template.renderer === "incumbent")
-      return snapshot.official_details ? { ...documents, pdf: await withOfficialDetails(documents.pdf, snapshot) } : documents;
+      return snapshot.official_details || snapshot.capacities ? { ...documents, pdf: await withAsBoundPages(documents.pdf, snapshot) } : documents;
     if (template.renderer !== "canon")
       throw new Error(`AGREEMENT_TEMPLATE_RENDERER_UNAVAILABLE: ${template.version} has no bind renderer.`);
     const context = snapshot.agreement_context as CanonContext | undefined;
     if (!context) throw new Error("AGREEMENT_CONSENT_EVIDENCE_MISSING: this bind carries no signed consent; the template of record cannot render it.");
     const rendered = await renderCanonAgreementPdf({ record: snapshot.record, termsText: documents.terms, context },
       template.version, dirs);
-    return { ...documents, pdf: await withOfficialDetails(rendered.bytes, snapshot) };
+    return { ...documents, pdf: await withAsBoundPages(rendered.bytes, snapshot) };
   }) as typeof generateDocuments;
 }
 export const generateOfRecordDocuments = makeOfRecordGenerator();
