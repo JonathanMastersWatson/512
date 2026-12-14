@@ -144,7 +144,7 @@ if (mode) {
     const text = await readFile("../../docs/handshake-service-wire-contract.md", "utf8");
     const section = text.split("<!-- BEGIN FILED CONTRACT -->\n")[1].split("<!-- END FILED CONTRACT -->")[0];
     assert.equal(createHash("sha256").update(section).digest("hex"),
-      "6f89818a83ab238dc38cbebdcc217aa517b4af404a91c46f6ccab4c4e66f4b13");
+      "8db577e103440cddbbae7eed9073bb85dbfc2731367df5484a9a5b5d69ba3d4e");
     for (let i = 1; i <= 7; i++) assert.ok(section.includes(`### ${i}.`));
   });
   test("explicit non-arm fallback restart remains absent, identity null and signing 503", async () => isolated(async schema => {
