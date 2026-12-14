@@ -1,55 +1,65 @@
 # 512 Handshake
 
-A local-only, seven-panel declaration service using the byte-identical 512 kernel, explicit Review decline sweeps, exact terms fingerprints, and versioned bind records.
+Declaration and agreement-binding service built on the pinned `512-kernel/1.3.2` library. Supports both headless server-to-server binds from VEX PRIME and standalone browser declarations, producing deterministic Agreement PDF, Schema PRIME Agreement JSON, and composed Schema PRIME VKO artifacts.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm --filter @workspace/handshake test` — kernel byte checks, original foundation module, service assertions, model acceptance scenario
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Managed workflows (run via Replit Workflows, not root `pnpm dev`):
+  - `artifacts/api-server: API Server` — `pnpm --filter @workspace/api-server run dev` (Express 5 API on `/api`)
+  - `artifacts/handshake: web` — `pnpm --filter @workspace/handshake run dev` (React + Vite UI on `/`)
+- Verification commands:
+  - `node lib/kernel-512/scripts/source-integrity.mjs verify` — verify byte-identical kernel (`512-kernel/1.3.2`, 11 files, 116,898 bytes)
+  - `pnpm --filter @workspace/api-server run typecheck` — API server TypeScript check
+  - `pnpm --filter @workspace/api-server run build` — build API server and verify `agreement-template/` asset copy hashes
+  - `pnpm --filter @workspace/api-server test` — run all backend test suites
+  - `pnpm --filter @workspace/handshake test` — run foundation, service, model acceptance, demo/export, frontend protocol, and launch-answer mapping suites
+  - `pnpm --filter @workspace/api-spec run codegen` — regenerate OpenAPI Zod schemas and React Query hooks
+  - `pnpm --filter @workspace/db run push` — push Drizzle schema changes (dev only)
+- Environment variables & secrets (names only):
+  - `DATABASE_URL` — PostgreSQL connection string
+  - `PRIVATE_OBJECT_DIR` — App Storage private directory for generated terms and stored agreement artifacts
+  - `HANDSHAKE_PUBLIC_BASE_URL` — HTTPS public base URL required in deployment for hosting Door 1 generated terms and reporting `base_url` on `/api/handshake/identity`
+  - `HANDSHAKE_PROVISION_RETURN_KEY` — optional developer fallback; when absent, the Ed25519 return key (`512-handshake-return-1`) auto-provisions once on an empty store; if set to a non-`"arm"` value, provisioning waits for `"arm"`
 
 ## Stack
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- pnpm monorepo workspace, Node.js 24, TypeScript 5.9
+- API: Express 5, esbuild ESM bundle (`dist/index.mjs`), Pino structured logging
+- Frontend: React + Vite (`artifacts/handshake`)
+- Storage: PostgreSQL + Drizzle ORM (`lib/db`) and Replit App Storage (`@google-cloud/storage`)
+- Validation & Rendering: Zod (`zod/v4`), Ajv 2020 (Schema PRIME `core.v5.json`), `pdf-lib` + `@pdf-lib/fontkit` (Fraunces fonts)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `agreement-template/` — Source-of-truth canon for the 512 Agreement (`CANON.md`, `FIELD-MAP.json`, `PRESENTATION.md`, `VERSIONS.md`, `CHANGELOG.md`, `fonts/`). Promotion is a registry edit in `VERSIONS.md` + `CHANGELOG.md`, never a code change.
+- `lib/kernel-512/` — Vendored `512-kernel/1.3.2` library and manifest. Never edit directly.
+- `lib/db/src/schema/` — `handshake-handoffs.ts` (`handshake_deliveries`) and `handshake-return-keys.ts` (`handshake_return_keys`).
+- `artifacts/api-server/src/routes/handshake.ts` — HTTP routes for identity, terms hosting, launch, pickup, completions, status, delivery command, artifact retrieval, and outbox worker.
+- `artifacts/api-server/src/lib/` — Core service modules:
+  - `handoff-auth.ts`, `platform-registration.ts`, `prime-identity.ts` — JWS verification and registered platform trust
+  - `launch-receipt.ts`, `carried-answers.ts`, `headless-bind.ts` — Launch intake, answer validation, Door 1/Door 2 terms, and headless bind
+  - `official-details.ts`, `standing-capacities.ts` — Additive `official_details` and `capacities` validation, JSON storage, and appended "as bound" PDF pages
+  - `agreement-canon.ts`, `agreement-template-registry.ts`, `agreement-documents.ts`, `agreement-vko.ts`, `vko-supplement.ts` — Template registry, canon PDF renderer (v0.6), incumbent renderer, and deterministic VKO composer
+  - `return-key-store.ts`, `service-identity.ts`, `fingerprint-words.ts`, `identity-page.ts`, `agreement-storage.ts`, `return-delivery.ts` — Key persistence, identity, storage, and signed return delivery
+- `artifacts/handshake/src/` — Standalone seven-panel declaration UI, pickup flow, and demo presets.
 
 ## Architecture decisions
 
-- Preserve the imported kernel library byte-identically to the operator-approved 1.3.0 ZIP (SHA-256 `6c338d936a9f4d6926c7c68e7592dcee6c51f48761e0920549807d3986a67fad`). Expected self-verification checksum: `862a91cebca4201cc67270c6144cba9c4a7cd797d2c5e02604daa2bae3f2d1fd`. A different running-service checksum is a STOP condition. **Why:** the operator explicitly chose this supplied release despite its differing from the earlier ZIP/checksum values. Do not revert to the earlier `b851d459…822d370` target without new authorization.
-- Verify source-file bytes with the release's `scripts/source-integrity.mjs verify`, not by regenerating its manifest. **Why:** runtime integrity validates the carried manifest, while disk verification detects source-file changes; both checks are required to preserve the approved release.
-- Do not retag or rewrite old records to make them pass a new release. The supplied 1.3.0 validator rejects 1.2.0 records by kernel-version equality even though their checksum is listed as supported. **Why:** the upgrade probe confirmed that the original hash stays valid but full validation/growth fails; changing a bound payload would destroy its original identity. Resolve compatibility through an authorized release/approach, not a hidden validation bypass.
-- The user's resolution keeps the full canonical bind shape using a deliberate Review decline sweep, not automatic declines. **Why:** the original compiler requires all 39 canonical fields, while never-added detail must not become unanswered homework during panel completion.
-- Door 1 is generated terms; Door 2 is existing terms. Canonical enum values govern over the older menu's alternative labels. **Why:** the user explicitly resolved both conflicts without authorizing kernel/definition changes.
-- Depth counts explicitly added details, including individually declined additions; sweep count is separate. **Why:** a core-only declaration must remain honestly labeled HANDSHAKE.
-- No accounts, login, buy side, dark theme, word-pack/profile features, URL handoff, generated-terms hosting, or invented witness. **Why:** the user made these explicit V1 exclusions.
-- Browser walkthrough evidence must not be inferred from unit/model tests. Current acceptance gaps are recorded in `docs/acceptance.md` and `docs/not-done.md`.
-
-## Product
-
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Living code home:** `JonathanMastersWatson/512` (`implementation/handshake/` on `main`) is the source of truth; this Replit workspace syncs from it and the operator publishes.
+- **Pinned kernel (`512-kernel/1.3.2`):** Preserved byte-identically to the approved release archive (SHA-256 `f3013d1eef529eafd9687e9951383b08d9568c430fe0ef08fd7a74196ae7cad5`, pin `188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7`). Historical `1.3.1` records remain verifiable.
+- **Pinned Schema PRIME (`core.v5.json`):** Verified against SHA-256 `c4ca5e7f02efa782f28ff3baf6c83aae2dfa91efe7039ea5ea15b8932a7e8c4d` on every Agreement JSON and VKO generation; never forked or edited locally.
+- **Scoped Template Registry:** `agreement-template/VERSIONS.md` governs template selection by bind path (`0.6` OF RECORD for `headless` binds with legal review deferred before go-live; `incumbent` OF RECORD for `browser_completion` binds). Filed agreements are immutable and never re-rendered.
+- **Additive Envelope Claims:** `official_details` and `capacities` travel beside the seven sections in the signed launch envelope, are stored in `x_512_handshake`, and append "as bound" PDF pages without touching the kernel, the 512-Receipt, or `agreement-template/CANON.md`.
+- **Named Refusals:** All launch-route refusals return `{ code, error }` with a stable machine code and one plain sentence; service-side 5xx refusals are logged by code without exposing secrets.
 
 ## User preferences
 
 - Execute only explicitly requested work. Do not propose or queue extra tasks.
-- Report any change to the acknowledged implementation file list BEFORE making that change.
-- Preserve canonical invariant text exactly wherever displayed.
+- Preserve canonical invariant text and pinned kernel/schema hashes exactly.
+- Publishing and production arming are always the operator's act.
 
-## Gotchas
+## Known baselines & gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- Running `pnpm run typecheck` at the workspace root currently reports one pre-existing frontend error in `artifacts/handshake/src/components/ReturnDeliveryStatus.tsx(44,75)` (`TS2345`: `"vko"` vs `"pdf" | "json"`). `pnpm --filter @workspace/api-server run typecheck` passes cleanly.
+- In `pnpm --filter @workspace/api-server test`, one pre-existing failure is known in `tests/handshake-return.test.ts:555` (`HTTP completion, launch replay, outbox, callback retrieval, reload and conflict sabotage`, `500 !== 200`).
+- `build.mjs` copies `agreement-template/` into `artifacts/api-server/dist/agreement-template/` and verifies every file's SHA-256; always run the API build (or restart the API Server workflow) after canon updates.
