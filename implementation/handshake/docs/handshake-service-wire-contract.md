@@ -117,10 +117,15 @@ sent: delivery waits for the accountable person's own command (§5),
 so nothing files itself in the moment of binding.*
 
 When the person binds, the service generates the agreement documents
-**once** — the human-speed PDF and the machine-speed JSON — hashes
-and stores them, seals the return payload, and holds it in state
+**once** — three renderings of the one binding record: the human-speed
+PDF, the machine-speed JSON, and the agreement VKO for agents — hashes
+and stores all three, seals the return payload, and holds it in state
 `awaiting_delivery_command`. Nothing is delivered at bind. Delivery
-happens only on the platform's signed command (§5).
+happens only on the platform's signed command (§5). The VKO is
+composed from the binding record itself, never converted from the
+PDF; it carries the six receipt values under `x_512_vko.receipt`
+(its `declaration_hash` is the record hash) and the issued PDF and
+JSON hashes under `x_512_vko.issued_artifacts`.
 
 The return itself is a POST to the platform's return endpoint:
 
@@ -140,10 +145,14 @@ X-VEX-Signature: <base64url, no padding>
   `declaration_hash`, `terms_hash`, `bound_at`, `worksheet_ref`,
   `kernel_checksum`, `pinned_kernel_version` (the return contract
   above states what each is read from); `artifacts` — one entry per
-  document: `{kind: "pdf" | "json", artifact_id (UUID), sha256
+  document: `{kind: "pdf" | "json" | "vko", artifact_id (UUID), sha256
   (lowercase hex), bytes, content_type}`; `manifest` —
   `{handoff_id, delivery_id, pdf_sha256, pdf_bytes, json_sha256,
-  json_bytes}`, which must equal the `artifacts` entries. Receipt
+  json_bytes, vko_sha256, vko_bytes}`, which must equal the `artifacts`
+  entries. A return sealed by the current service always carries the
+  VKO entries; a return already on record from before the VKO existed
+  carries only the PDF and JSON entries and remains complete as it
+  stands — nothing is re-sealed. Receipt
   hashes are **not** artefact hashes; do not confuse the two sets.
 
 ### 4. Artefact retrieval
@@ -167,8 +176,16 @@ Headers: X-VEX-Handoff-Id, X-VEX-Delivery-Id
 
 The service serves its stored bytes only for its own delivery, and
 only within **24 hours** of the bind. The platform verifies byte
-count and SHA-256 against the manifest and durably stores both
-documents **before** acknowledging.
+count and SHA-256 against the manifest and durably stores every
+document **before** acknowledging.
+
+**Supplementary VKO.** A handoff already filed whose original delivery
+carried only the PDF and the JSON receives its VKO at this same route:
+a `vko` request against a filed handoff holding no stored VKO is
+answered by supplementary delivery (response header
+`X-512-Delivery: supplementary`), composed against the existing
+filing. The 24-hour window governs the original delivery only and is
+not applied to the supplement.
 
 **Acknowledgement.** Only after artefact storage, guard filing and
 database commit does the platform answer

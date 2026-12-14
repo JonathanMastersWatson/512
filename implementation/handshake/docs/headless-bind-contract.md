@@ -125,8 +125,9 @@ The service compiles all 39 explicit slots, verifies the record/hash, runs the
 unchanged kernel checks using the signed non-coercion claim, and preserves the
 validated snapshot and consent/retrieval evidence server-side.
 
-It then generates the existing PDF and machine JSON once, stores immutable bytes,
-hashes both, stores the exact return payload and transitions to:
+It then generates the three bind artifacts once — the PDF, the machine JSON and
+the agreement VKO composed from the same record — stores their immutable bytes,
+hashes all three, stores the exact return payload and transitions to:
 
 `awaiting_delivery_command`
 
@@ -136,7 +137,9 @@ attempted pickup returns 409 with an instruction to use PRIME.
 
 No return is sent at bind. The existing signed delivery-command, signed-return,
 artifact-retrieval and signed bind-status contracts are unchanged. Status reports
-`bound: true`, the exact `bound_at`, and both artifacts once ready.
+`bound: true`, the exact `bound_at`, and the artifacts once ready — all three
+for a bind under the current service; a record filed before the VKO existed
+reports the two it holds.
 
 Replaying a launch returns 409 and does not regenerate documents. Invalid inputs
 and failed kernel binds return named errors and leave no invalid bound record.
