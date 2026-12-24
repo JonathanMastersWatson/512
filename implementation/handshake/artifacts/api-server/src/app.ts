@@ -3,6 +3,7 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { handshakeErrorHandler } from "./routes/handshake";
+import { intakeGuard } from "./lib/intake-guard";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
@@ -28,6 +29,7 @@ app.use(
 );
 app.use(cors());
 app.use(express.json({ limit: "2mb" }));
+app.use(intakeGuard);
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
