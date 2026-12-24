@@ -8,7 +8,8 @@ import {
   FIXED_ATTESTATIONS,
   GATE_CHECK_NAMES,
   KERNEL_CHECKS,
-  KERNEL_CHECKSUM,
+  KERNEL_BUILD_FINGERPRINT,
+  KERNEL_IDENTITY_HASH,
   QUESTION_SPINE,
   WORKSHEET_CHECKSUM,
   WORKSHEET_VERSION,
@@ -16,7 +17,7 @@ import {
   canonicalJson,
   compileBindRecord,
   computeKernelProfileChecksum,
-  computeKernelChecksum,
+  computeKernelBuildFingerprint,
   computeWorksheetChecksum,
   createObligationCreationEvent,
   evaluateCommitGate,
@@ -130,7 +131,7 @@ export function inspectKernelSourceManifest() {
 }
 
 export async function runFoundationContracts() {
-  const kernelChecksum = await computeKernelChecksum();
+  const kernelChecksum = await computeKernelBuildFingerprint();
   const worksheetChecksum = await computeWorksheetChecksum();
 
   if (process.env.PRINT_FOUNDATION_CHECKSUMS === "1") {
@@ -202,8 +203,9 @@ export async function runFoundationContracts() {
     "seven checks have version and evaluation metadata",
   );
   check(
-    kernelChecksum === KERNEL_CHECKSUM && (await verifyKernelIntegrity()).ok,
-    "hard-coded kernel checksum self-verifies",
+    kernelChecksum === KERNEL_BUILD_FINGERPRINT &&
+      (await verifyKernelIntegrity()).ok,
+    "hard-coded kernel build fingerprint self-verifies",
   );
   const literalSourceProbe = function literalSourceProbe() {
     return "}; __vite_ssr_import_0__.method";
@@ -303,6 +305,13 @@ export async function runFoundationContracts() {
   );
   assertions += 1;
   assert.equal(record.worksheet_version, WORKSHEET_VERSION);
+  check(
+    record.kernel_checksum === KERNEL_IDENTITY_HASH &&
+      record.kernel_checksum ===
+        "7b08c024b77a24830c15e7952d6e54bed383aa960f4c74a71ff95ce51f4d80f5" &&
+      record.kernel_checksum !== kernelChecksum,
+    "a fresh bind record carries the one kernel hash of record, never the build fingerprint",
+  );
 
   const serialized = JSON.stringify(record);
   const privateSerialized = JSON.stringify(privateRecord);
@@ -418,6 +427,12 @@ export async function runFoundationContracts() {
       Object.values(verification.check_receipt.results).every(Boolean),
     "all seven passing checks emit an attestation and receipt",
   );
+  check(
+    verification.check_receipt?.kernel_checksum === KERNEL_IDENTITY_HASH &&
+      verification.attestation?.kernel_checksum === KERNEL_IDENTITY_HASH &&
+      verification.check_receipt?.kernel_checksum !== kernelChecksum,
+    "check receipts and attestations carry the one kernel hash of record, never the build fingerprint",
+  );
 
   const oneFailed = await runKernelChecks(record, {
     ...live,
@@ -494,7 +509,7 @@ export async function runFoundationContracts() {
       Object.keys(allowedGate.checks).length === 7 &&
       Object.values(allowedGate.checks).every((result) => result?.pass) &&
       allowedGate.receipt.reason_code === "ALLOW-ALL-PASS" &&
-      allowedGate.receipt.kernel_checksum === KERNEL_CHECKSUM &&
+      allowedGate.receipt.kernel_checksum === KERNEL_IDENTITY_HASH &&
       allowedGate.receipt.action_executed === false &&
       allowedGate.receipt.charge_created === false,
     "seven passing gate checks emit an eligibility-only receipt without execution or charge",
@@ -814,7 +829,7 @@ export async function runFoundationContracts() {
       noBoundGate.receipt.record_hash === null &&
       noBoundGate.receipt.honest_null &&
       noBoundGate.receipt.reason_code === "DENY-NULL-NO-DECLARATION" &&
-      noBoundGate.receipt.kernel_checksum === KERNEL_CHECKSUM &&
+      noBoundGate.receipt.kernel_checksum === KERNEL_IDENTITY_HASH &&
       noBoundGate.receipt.human_contact === "reviewer@example.org",
     "no-bound decisions preserve an honest null and the kernel/contact receipt fields",
   );
@@ -829,7 +844,7 @@ export async function runFoundationContracts() {
   check(
     failedSelfCheckGate.decision === "DENY" &&
       failedSelfCheckGate.receipt.failed_self_check === "kernel_checksum" &&
-      failedSelfCheckGate.receipt.kernel_checksum === KERNEL_CHECKSUM &&
+      failedSelfCheckGate.receipt.kernel_checksum === KERNEL_IDENTITY_HASH &&
       Object.keys(failedSelfCheckGate.checks).length === 0,
     "a kernel self-check failure emits a denial receipt without evaluating gate checks",
   );

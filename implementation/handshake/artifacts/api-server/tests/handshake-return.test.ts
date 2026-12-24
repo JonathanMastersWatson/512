@@ -4,7 +4,7 @@ import { generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
 import { readFile, mkdtemp, cp, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { compileBindRecord, CORE_FIELDS, computeKernelProfileChecksum, DEFAULT_PROFILE_ID, DEFAULT_PROFILE_VERSION } from "@workspace/kernel-512";
+import { compileBindRecord, CORE_FIELDS, computeKernelProfileChecksum, DEFAULT_PROFILE_ID, DEFAULT_PROFILE_VERSION, KERNEL_BUILD_FINGERPRINT, KERNEL_IDENTITY_HASH } from "@workspace/kernel-512";
 import { digest, verifyLaunch, verifyDeliveryCommand, verifyHandoffStatus, signReturn } from "../src/lib/handoff-auth";
 import { serviceIdentity } from "../src/lib/service-identity";
 import { generateDocuments, type Snapshot } from "../src/lib/agreement-documents";
@@ -46,8 +46,8 @@ test("identity reports absent persistent key and base URL honestly", () => confi
   assert.equal(identity.fingerprint, null);
   assert.equal(identity.base_url, null);
   assert.equal(identity.base_url_state, "not_configured");
-  assert.equal(identity.kernel_version, "512-kernel/1.3.2");
-  assert.equal(identity.kernel_pin, "188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7");
+  assert.equal(identity.kernel_version, "512-kernel/1.3.3");
+  assert.equal(identity.kernel_pin, "7b08c024b77a24830c15e7952d6e54bed383aa960f4c74a71ff95ce51f4d80f5");
 }));
 test("identity serves only persistent key public material and reproducible fingerprint", () => configured({
   HANDSHAKE_RETURN_PRIVATE_KEY: keys.privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
@@ -271,6 +271,55 @@ async function assetDir() {
   await cp(new URL("../../handshake/public/schema-prime/core.v5.json", import.meta.url), `${assets}/core.v5.json`);
   return assets;
 }
+test("one hash: fresh records, receipts and identity carry the identity hash, never the build fingerprint", async () => {
+  // Self-contained: compiles its own record (foundation-suite inputs)
+  // rather than reading the generated acceptance fixture, so the
+  // one-hash assertions run in any checkout.
+  const text = "SYNTHETIC TEST TERMS\nA party may leave by email. No silent changes.\n";
+  const fields = CORE_FIELDS.map((definition) => {
+    const shared = { id: definition.id, state: "declared_value", verification_class: "self_asserted" };
+    switch (definition.type) {
+      case "text":
+        return { ...shared, value: definition.id === "terms.reference_uri" ? "https://example.org/terms" : definition.id === "terms.version" ? "terms-1" : `Declared ${definition.id}` };
+      case "contact":
+        return { ...shared, value: "human@example.org" };
+      case "enum":
+        return { ...shared, value: definition.options?.[0] ?? "" };
+      case "metric-with-as-of-date":
+        return { ...shared, value: 5, as_of_date: "2026-10-04" };
+      case "identifier-with-verification-class":
+        return { ...shared, value: definition.id === "terms.hash" ? digest(text) : `reference-${definition.id}`,
+          ...(definition.sensitive ? { verification_class: "verified", evidence_ref: "verifier:claim:2026-10-04" } : {}) };
+      default:
+        return { ...shared, value: `Declared ${definition.id}` };
+    }
+  });
+  const now = new Date().toISOString();
+  const record = await compileBindRecord({
+    profile_id: DEFAULT_PROFILE_ID, profile_version: DEFAULT_PROFILE_VERSION,
+    profile_checksum: await computeKernelProfileChecksum(DEFAULT_PROFILE_ID), field_definitions: [...CORE_FIELDS],
+    fields, bound_at: now, prior_record_hash: null,
+    onboarding: { consent: true, consented_at: now, screen_version: "00/1", evidence_ref: "onboarding:00:consent:test", terms_hash: digest(text), terms_retrievable_attested: true, terms_evidence_ref: "terms-retrieval:reference-1" },
+  });
+  const s: Snapshot = { record, history: [], terms: { door: "generated", text } };
+  // (a) A freshly compiled bind record carries the one kernel hash of
+  // record in its kernel_checksum field, under the successor version.
+  assert.equal(s.record.kernel_checksum, KERNEL_IDENTITY_HASH);
+  assert.equal(s.record.kernel_checksum, "7b08c024b77a24830c15e7952d6e54bed383aa960f4c74a71ff95ce51f4d80f5");
+  assert.equal(s.record.kernel_version, "512-kernel/1.3.3");
+  assert.notEqual(s.record.kernel_checksum, KERNEL_BUILD_FINGERPRINT);
+  // (b) The derived 512-Receipt carries the one hash.
+  const docs = await generateDocuments(s, await assetDir());
+  assert.equal(docs.receipt.kernel_checksum, KERNEL_IDENTITY_HASH);
+  assert.equal(docs.receipt.pinned_kernel_version, "512-kernel/1.3.3");
+  // (c) The build fingerprint value appears in no receipt and no
+  // identity payload.
+  assert.ok(!Object.values(docs.receipt).includes(KERNEL_BUILD_FINGERPRINT));
+  const identity = serviceIdentity();
+  assert.equal(identity.kernel_pin, KERNEL_IDENTITY_HASH);
+  assert.ok(!Object.values(identity).includes(KERNEL_BUILD_FINGERPRINT));
+  assert.ok(!JSON.stringify(identity).includes(KERNEL_BUILD_FINGERPRINT));
+});
 test("generate both agreements, immutable App Storage byte identity and signed manifest", async () => {
   const s = await fixture(), docs = await generateDocuments(s, await assetDir());
   assert.equal(docs.pdf.subarray(0,5).toString(), "%PDF-");

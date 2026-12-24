@@ -1,6 +1,6 @@
 # 512 Handshake
 
-Declaration and agreement-binding service built on the pinned `512-kernel/1.3.2` library. Supports both headless server-to-server binds from VEX PRIME and standalone browser declarations, producing deterministic Agreement PDF, Schema PRIME Agreement JSON, and composed Schema PRIME VKO artifacts.
+Declaration and agreement-binding service built on the pinned `512-kernel/1.3.3` library. Supports both headless server-to-server binds from VEX PRIME and standalone browser declarations, producing deterministic Agreement PDF, Schema PRIME Agreement JSON, and composed Schema PRIME VKO artifacts.
 
 ## Run & Operate
 
@@ -8,7 +8,7 @@ Declaration and agreement-binding service built on the pinned `512-kernel/1.3.2`
   - `artifacts/api-server: API Server` — `pnpm --filter @workspace/api-server run dev` (Express 5 API on `/api`)
   - `artifacts/handshake: web` — `pnpm --filter @workspace/handshake run dev` (React + Vite UI on `/`)
 - Verification commands:
-  - `node lib/kernel-512/scripts/source-integrity.mjs verify` — verify byte-identical kernel (`512-kernel/1.3.2`, 11 files, 116,898 bytes)
+  - `node lib/kernel-512/scripts/source-integrity.mjs verify` — verify byte-identical kernel (`512-kernel/1.3.3`, 11 files, 119,761 bytes)
   - `pnpm --filter @workspace/api-server run typecheck` — API server TypeScript check
   - `pnpm --filter @workspace/api-server run build` — build API server and verify `agreement-template/` asset copy hashes
   - `pnpm --filter @workspace/api-server test` — run all backend test suites
@@ -32,7 +32,7 @@ Declaration and agreement-binding service built on the pinned `512-kernel/1.3.2`
 ## Where things live
 
 - `agreement-template/` — Source-of-truth canon for the 512 Agreement (`CANON.md`, `FIELD-MAP.json`, `PRESENTATION.md`, `VERSIONS.md`, `CHANGELOG.md`, `fonts/`). Promotion is a registry edit in `VERSIONS.md` + `CHANGELOG.md`, never a code change.
-- `lib/kernel-512/` — Vendored `512-kernel/1.3.2` library and manifest. Never edit directly.
+- `lib/kernel-512/` — Vendored `512-kernel/1.3.3` library and manifest. Never edit directly.
 - `lib/db/src/schema/` — `handshake-handoffs.ts` (`handshake_deliveries`) and `handshake-return-keys.ts` (`handshake_return_keys`).
 - `artifacts/api-server/src/routes/handshake.ts` — HTTP routes for identity, terms hosting, launch, pickup, completions, status, delivery command, artifact retrieval, and outbox worker.
 - `artifacts/api-server/src/lib/` — Core service modules:
@@ -46,7 +46,7 @@ Declaration and agreement-binding service built on the pinned `512-kernel/1.3.2`
 ## Architecture decisions
 
 - **Living code home:** `JonathanMastersWatson/512` (`implementation/handshake/` on `main`) is the source of truth; this Replit workspace syncs from it and the operator publishes.
-- **Pinned kernel (`512-kernel/1.3.2`):** Preserved byte-identically to the approved release archive (SHA-256 `f3013d1eef529eafd9687e9951383b08d9568c430fe0ef08fd7a74196ae7cad5`, pin `188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7`). Historical `1.3.1` records remain verifiable.
+- **Pinned kernel (`512-kernel/1.3.3`):** Preserved byte-identically to the approved release archive (SHA-256 `7a2b3fc3ca5cfa606ada5df0e81d69061fe8e2f7008e1879981aca2b00393591`, pin `7b08c024b77a24830c15e7952d6e54bed383aa960f4c74a71ff95ce51f4d80f5` — the one kernel hash of record). Historical `1.3.2` and `1.3.1` records remain verifiable as named legacy pairs.
 - **Pinned Schema PRIME (`core.v5.json`):** Verified against SHA-256 `c4ca5e7f02efa782f28ff3baf6c83aae2dfa91efe7039ea5ea15b8932a7e8c4d` on every Agreement JSON and VKO generation; never forked or edited locally.
 - **Scoped Template Registry:** `agreement-template/VERSIONS.md` governs template selection by bind path (`0.6` OF RECORD for `headless` binds with legal review deferred before go-live; `incumbent` OF RECORD for `browser_completion` binds). Filed agreements are immutable and never re-rendered.
 - **Additive Envelope Claims:** `official_details` and `capacities` travel beside the seven sections in the signed launch envelope, are stored in `x_512_handshake`, and append "as bound" PDF pages without touching the kernel, the 512-Receipt, or `agreement-template/CANON.md`.

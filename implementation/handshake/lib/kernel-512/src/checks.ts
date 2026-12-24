@@ -6,10 +6,14 @@ import {
   type GateCheckSet,
   type GateEvaluation,
 } from "./commit-gate";
-import { KERNEL_VERSION } from "./schema";
-import { KERNEL_CHECKSUM, SOURCE_FILE_MANIFEST } from "./source-manifest";
+import { KERNEL_IDENTITY_HASH, KERNEL_VERSION } from "./schema";
+import {
+  KERNEL_BUILD_FINGERPRINT,
+  SOURCE_FILE_MANIFEST,
+} from "./source-manifest";
+import { WORKSHEET_CHECKSUM } from "./worksheet";
 
-export { KERNEL_CHECKSUM };
+export { KERNEL_BUILD_FINGERPRINT };
 import type {
   BindRecord,
   CheckLiveInputs,
@@ -143,8 +147,11 @@ export const KERNEL_CHECKS: KernelCheckSet = {
  * The manifest measures the kernel's source-file BYTES. Each covered
  * file is listed with its byte size and the SHA-256 of its raw bytes,
  * computed from the files on disk by scripts/source-integrity.mjs at
- * release time and carried in ./source-manifest. The kernel checksum
- * is the canonical hash of this manifest object.
+ * release time and carried in ./source-manifest. The kernel build
+ * fingerprint is the canonical hash of this manifest object. It is an
+ * internal self-check measurement only: since 512-kernel/1.3.3 the
+ * hash that identifies the kernel on records and receipts is
+ * KERNEL_IDENTITY_HASH (see ./schema), never this fingerprint.
  *
  * Release 1.2.0 measured the runtime source text of the check
  * functions instead; that text changes shape with the transpiler /
@@ -197,10 +204,14 @@ export const LEGACY_KERNEL_CHECKSUMS = [
   // 512-kernel/1.3.1 — source-byte measurement.
   // Retained so records bound under 1.3.1 remain verifiable.
   "6a644a7cd3e279efe4c77627b5c2bf381c5e3ce11f1341a6f67292265d104834",
+  // 512-kernel/1.3.2 — build fingerprint of this line's last
+  // fingerprint-stamping release.
+  // Retained so records bound under 1.3.2 remain verifiable.
+  "188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7",
 ] as const;
 
 export const SUPPORTED_KERNEL_CHECKSUMS = [
-  KERNEL_CHECKSUM,
+  KERNEL_IDENTITY_HASH,
   ...LEGACY_KERNEL_CHECKSUMS,
 ] as const;
 
@@ -214,40 +225,72 @@ export const SUPPORTED_KERNEL_CHECKSUMS = [
  * 1.2.0 have checksums in LEGACY_KERNEL_CHECKSUMS for integrity
  * comparison, but no named pair here — their records were already
  * version-rejected under 1.2.0 and remain so.
+ *
+ * Each entry also carries the worksheet checksum that release's
+ * records were bound against, measured from its filed release
+ * archive: shape validation checks a record's worksheet against its
+ * own release's entry, not against the validating kernel's own
+ * worksheet. 1.2.0 has no measurable worksheet in the estate, so its
+ * entry carries this kernel's own worksheet checksum — the standing
+ * fallback from before per-release worksheet pairing.
+ *
+ * From 1.3.3 on, a release's kernel_checksum is the one kernel hash
+ * of record (KERNEL_IDENTITY_HASH): the value earlier releases
+ * carried in that field was the release's build fingerprint, which
+ * is why the pre-1.3.3 entries below name fingerprints. Those values
+ * are retained so the records bound under them remain verifiable;
+ * the fingerprint itself is never a kernel hash again.
  */
 export const SUPPORTED_KERNEL_RELEASES = [
   {
     kernel_version: "512-kernel/1.2.0",
     kernel_checksum:
       "b80d0c7b0e6c71bfefcfc50ad43979290c2d198c74abd0d652492416e1427cbb",
+    worksheet_checksum: WORKSHEET_CHECKSUM,
   },
   {
     kernel_version: "512-kernel/1.3.0",
     kernel_checksum:
       "862a91cebca4201cc67270c6144cba9c4a7cd797d2c5e02604daa2bae3f2d1fd",
+    worksheet_checksum:
+      "6219b02cdf0f4c09b01f6d52d0c465c0f78c507a1ce0ae599979a54741f2a171",
   },
   {
     kernel_version: "512-kernel/1.3.1",
     kernel_checksum:
       "6a644a7cd3e279efe4c77627b5c2bf381c5e3ce11f1341a6f67292265d104834",
+    worksheet_checksum:
+      "6219b02cdf0f4c09b01f6d52d0c465c0f78c507a1ce0ae599979a54741f2a171",
   },
-  { kernel_version: KERNEL_VERSION, kernel_checksum: KERNEL_CHECKSUM },
+  {
+    // This line's last fingerprint-stamping release.
+    kernel_version: "512-kernel/1.3.2",
+    kernel_checksum:
+      "188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7",
+    worksheet_checksum:
+      "64e9fd950c1645e968872c7f0b55a8421aa66c3daaea48793439616b8166ee02",
+  },
+  {
+    kernel_version: KERNEL_VERSION,
+    kernel_checksum: KERNEL_IDENTITY_HASH,
+    worksheet_checksum: WORKSHEET_CHECKSUM,
+  },
 ] as const;
 
 export type KernelIntegrityFailure = "kernel_checksum";
 
 /**
- * The kernel checksum is the canonical hash of the measurement core
- * of the manifest: { files, kernel_version, measurement }. It is a
- * pure function of the manifest data — no function source text, no
- * environment input — so it computes identically everywhere.
- * scripts/source-integrity.mjs recomputes the same value from the
- * source files on disk; the two computations agreeing is the release
- * verification. (The checks / gateChecks parameters are accepted for
- * call compatibility with 1.2.0 and ignored: the measurement no
- * longer inspects running code.)
+ * The kernel build fingerprint is the canonical hash of the
+ * measurement core of the manifest: { files, kernel_version,
+ * measurement }. It is a pure function of the manifest data — no
+ * function source text, no environment input — so it computes
+ * identically everywhere. scripts/source-integrity.mjs recomputes
+ * the same value from the source files on disk; the two computations
+ * agreeing is the release verification. (The checks / gateChecks
+ * parameters are accepted for call compatibility with 1.2.0 and
+ * ignored: the measurement no longer inspects running code.)
  */
-export async function computeKernelChecksum(
+export async function computeKernelBuildFingerprint(
   checks?: KernelCheckSet,
   gateChecks?: GateCheckSet,
 ): Promise<string> {
@@ -265,8 +308,7 @@ export async function computeKernelChecksum(
  * Self-verification has two halves under byte measurement:
  *
  * 1. The manifest carried in the library recomputes to the kernel
- *    checksum (the release identity — checked against the pin a
- *    counterparty holds).
+ *    build fingerprint recorded at release time.
  * 2. The check sets handed to the kernel are the kernel's own
  *    registered sets — compared by reference identity, never by
  *    source text. A substituted check function is a changed check
@@ -300,9 +342,9 @@ export async function verifyKernelIntegrity(
       computed: string;
     }
 > {
-  const computed = await computeKernelChecksum();
+  const computed = await computeKernelBuildFingerprint();
   if (
-    computed !== KERNEL_CHECKSUM ||
+    computed !== KERNEL_BUILD_FINGERPRINT ||
     !isRegisteredCheckSet(checks ?? KERNEL_CHECKS) ||
     !isRegisteredGateCheckSet(gateChecks ?? GATE_CHECKS)
   ) {
@@ -326,7 +368,7 @@ export async function evaluateCommitGate(
   const gateChecks = options.gateChecks ?? GATE_CHECKS;
   const integrity = await verifyKernelIntegrity(KERNEL_CHECKS, gateChecks);
   return evaluateCommitGateCore(proposal, record, {
-    kernelChecksum: KERNEL_CHECKSUM,
+    kernelChecksum: KERNEL_IDENTITY_HASH,
     checks: gateChecks,
     failedSelfCheck: integrity.ok ? null : integrity.failed_self_check,
     humanContactFallback: options.humanContactFallback,
@@ -378,7 +420,7 @@ export async function runKernelChecks(
   };
   const checkReceipt: CheckReceipt = {
     schema: "512.check-receipt/1",
-    kernel_checksum: KERNEL_CHECKSUM,
+    kernel_checksum: KERNEL_IDENTITY_HASH,
     check_versions: { ...CHECK_VERSIONS },
     results,
     evaluation_classes: { ...CHECK_EVALUATION_CLASSES },
@@ -393,7 +435,7 @@ export async function runKernelChecks(
     attestation: allPassed
       ? {
           record_hash: record.record_hash,
-          kernel_checksum: KERNEL_CHECKSUM,
+          kernel_checksum: KERNEL_IDENTITY_HASH,
         }
       : null,
     failed_self_check: null,
