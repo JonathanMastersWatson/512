@@ -2,12 +2,12 @@ import { canonicalJson, sha256Hex } from "./canonical";
 import {
   FIXED_ATTESTATIONS,
   CORE_FIELDS,
+  KERNEL_IDENTITY_HASH,
   KERNEL_VERSION,
   WORKSHEET_VERSION,
 } from "./schema";
 import { computeWorksheetChecksum, WORKSHEET_CHECKSUM } from "./worksheet";
 import {
-  KERNEL_CHECKSUM,
   SUPPORTED_KERNEL_CHECKSUMS,
   SUPPORTED_KERNEL_RELEASES,
 } from "./checks";
@@ -283,7 +283,7 @@ export async function compileBindRecord(
   const termsReferences = compileTermsReferences(fields);
   const payloadWithoutHash = {
     schema: "512.bind-record/1" as const,
-    kernel_checksum: KERNEL_CHECKSUM,
+    kernel_checksum: KERNEL_IDENTITY_HASH,
     kernel_version: KERNEL_VERSION,
     profile_id: input.profile_id,
     profile_version: input.profile_version,
@@ -478,19 +478,21 @@ export function validateBindRecordShape(
       "Bind record kernel checksum does not match the trusted kernel.",
     );
   }
-  if (
-    !SUPPORTED_KERNEL_RELEASES.some(
-      (release) =>
-        release.kernel_version === record.kernel_version &&
-        release.kernel_checksum === record.kernel_checksum,
-    )
-  ) {
+  const matchedRelease = SUPPORTED_KERNEL_RELEASES.find(
+    (release) =>
+      release.kernel_version === record.kernel_version &&
+      release.kernel_checksum === record.kernel_checksum,
+  );
+  if (!matchedRelease) {
     errors.push("Bind record kernel version is unsupported.");
   }
   if (record.worksheet_version !== WORKSHEET_VERSION) {
     errors.push("Bind record worksheet version is unsupported.");
   }
-  if (record.worksheet_checksum !== WORKSHEET_CHECKSUM) {
+  if (
+    record.worksheet_checksum !==
+    (matchedRelease?.worksheet_checksum ?? WORKSHEET_CHECKSUM)
+  ) {
     errors.push(
       "Bind record worksheet checksum does not match the canonical worksheet.",
     );

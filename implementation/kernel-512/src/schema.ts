@@ -37,7 +37,21 @@ export type FixedAttestation = {
   statement: string;
 };
 
-export const KERNEL_VERSION = "512-kernel/1.4.0";
+export const KERNEL_VERSION = "512-kernel/1.4.1";
+/**
+ * The one kernel hash of record: the SHA-256 of the padded canonical
+ * kernel text (`512-core/KERNEL/512-kernel-padded.txt`, 512 bytes
+ * exact), as recorded in `00_PROOFS/512_KERNEL_PADDED_SHA256.md`.
+ * This is the only hash that identifies the kernel: it is what new
+ * bind records carry in `kernel_checksum`, what receipts and check
+ * receipts carry, and what identity surfaces report as the kernel
+ * pin. The build fingerprint (KERNEL_BUILD_FINGERPRINT, in
+ * ./source-manifest) is an internal self-check measurement of the
+ * library's source bytes; it never appears on a record, a receipt,
+ * or an identity surface, and is never the kernel's hash.
+ */
+export const KERNEL_IDENTITY_HASH =
+  "7b08c024b77a24830c15e7952d6e54bed383aa960f4c74a71ff95ce51f4d80f5";
 export const WORKSHEET_VERSION = "512-worksheet/2.0.0";
 export const DEFAULT_PROFILE_ID = "512-generic";
 export const DEFAULT_PROFILE_VERSION = "1.0.0";

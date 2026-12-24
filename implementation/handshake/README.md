@@ -6,7 +6,7 @@ The 512 Handshake binds a publisher's seven-section declaration against the pinn
 
 ## Current Version & Pins
 
-- **Kernel:** `512-kernel/1.3.2` (byte-identical vendored copy in `lib/kernel-512/`, pin `188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7`, 11 files / 116,898 bytes).
+- **Kernel:** `512-kernel/1.3.3` (byte-identical vendored copy in `lib/kernel-512/`, pin `7b08c024b77a24830c15e7952d6e54bed383aa960f4c74a71ff95ce51f4d80f5` — the one kernel hash of record; 11 files / 119,761 bytes).
 - **Agreement Template Canon (`agreement-template/`):**
   - `0.6` — **OF RECORD** for `headless` binds (10.5 pt parchment presentation, Fraunces fonts; operator-promoted, legal review deferred before go-live).
   - `incumbent` — **OF RECORD** for `browser_completion` binds.
@@ -32,7 +32,7 @@ The 512 Handshake binds a publisher's seven-section declaration against the pinn
 - `agreement-template/` — Canon home for the 512 Agreement (`CANON.md`, `FIELD-MAP.json`, `PRESENTATION.md`, `VERSIONS.md`, `CHANGELOG.md`, `fonts/`).
 - `artifacts/api-server/` — Express 5 API server, launch/return auth, headless bind, document & VKO generation, App Storage persistence, and test suites.
 - `artifacts/handshake/` — React + Vite standalone declaration UI, kernel contract tests, demo presets, and Schema PRIME core copy.
-- `lib/kernel-512/` — Vendored, hash-verified 512 kernel (`512-kernel/1.3.2`). Do not edit directly.
+- `lib/kernel-512/` — Vendored, hash-verified 512 kernel (`512-kernel/1.3.3`). Do not edit directly.
 - `lib/db/` — PostgreSQL Drizzle ORM schema (`handshake_deliveries`, `handshake_return_keys`).
 - `lib/api-spec/`, `lib/api-zod/`, `lib/api-client-react/` — OpenAPI contract and generated Zod/React Query clients.
 

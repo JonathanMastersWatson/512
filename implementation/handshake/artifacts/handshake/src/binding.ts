@@ -1,5 +1,5 @@
 import {
-  CORE_FIELDS, DEFAULT_PROFILE_ID, DEFAULT_PROFILE_VERSION, canonicalJson,
+  CORE_FIELDS, DEFAULT_PROFILE_ID, DEFAULT_PROFILE_VERSION, KERNEL_IDENTITY_HASH, canonicalJson,
   compileBindRecord, computeKernelProfileChecksum, runKernelChecks,
   verifyBindRecordHash, verifyKernelIntegrity, validateBindRecord, type DraftField,
   sha256Hex,
@@ -7,10 +7,16 @@ import {
 import { answerFor, bindingIssues, depthLabel, isSweepConfirmed, type Draft, type BoundDeclaration } from "./declaration";
 import { MIRRORED_CONTACT } from "./field-menu";
 
-export const EXPECTED_CHECKSUM = "188fbf4f74536221ba2b6b4207e6b96e3190187be61f52d61031de39ca7c42a7";
+/**
+ * The one kernel hash of record (00_PROOFS/512_KERNEL_PADDED_SHA256.md):
+ * the only hash that identifies the kernel. checkIntegrity pins the
+ * kernel's identity hash to this value; the kernel's build fingerprint
+ * is verified inside verifyKernelIntegrity and never surfaces here.
+ */
+export const EXPECTED_CHECKSUM = "7b08c024b77a24830c15e7952d6e54bed383aa960f4c74a71ff95ce51f4d80f5";
 export async function checkIntegrity(): Promise<{ ok: boolean; computed: string }> {
   const result = await verifyKernelIntegrity();
-  return { ok: result.ok && result.computed === EXPECTED_CHECKSUM, computed: result.computed };
+  return { ok: result.ok && KERNEL_IDENTITY_HASH === EXPECTED_CHECKSUM, computed: result.computed };
 }
 export async function bindDeclaration(d: Draft, history: BoundDeclaration[]): Promise<BoundDeclaration> {
   const integrity = await checkIntegrity();

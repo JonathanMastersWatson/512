@@ -2,7 +2,7 @@
 // Regenerate with: node scripts/source-integrity.mjs generate
 //
 // Per-file SHA-256 of the library's source-file bytes, and the kernel
-// checksum computed over them. This file is the manifest carrier: it
+// build fingerprint computed over them. This file is the manifest carrier: it
 // is not itself a covered file (a file cannot carry its own hash).
 // Verify against the files on disk with:
 //   node scripts/source-integrity.mjs verify
@@ -10,8 +10,8 @@
 export const SOURCE_FILE_MANIFEST = [
   {
     "path": "src/bind.ts",
-    "bytes": 22400,
-    "sha256": "5fa9a54e20690be1137f7242541961b817a739931dc1ee6a6dc8e08c9966da8d"
+    "bytes": 22487,
+    "sha256": "58eca17c59f735612cbb5d0117149416b4f4cb51605a17855307eee10c0d1f46"
   },
   {
     "path": "src/canonical.ts",
@@ -20,8 +20,8 @@ export const SOURCE_FILE_MANIFEST = [
   },
   {
     "path": "src/checks.ts",
-    "bytes": 13242,
-    "sha256": "478506ac49beacd2b6aa1e1bc1d6494c8023764c2cc253a87df47d959ef6c01a"
+    "bytes": 16256,
+    "sha256": "f53fd57f9a443cc0820b02711b3736d95899029ca3c004424e58cbd68e1447b4"
   },
   {
     "path": "src/commit-gate.ts",
@@ -50,8 +50,8 @@ export const SOURCE_FILE_MANIFEST = [
   },
   {
     "path": "src/schema.ts",
-    "bytes": 11243,
-    "sha256": "c8bff08b6bb975822e0087cf8a988a502aca5eddc115535e90b701c269990f8e"
+    "bytes": 12018,
+    "sha256": "6d40ff9e28602d29a9ea40386e0a3815039e3374ab710e09e4f3ba8437f7345c"
   },
   {
     "path": "src/types.ts",
@@ -65,6 +65,6 @@ export const SOURCE_FILE_MANIFEST = [
   }
 ] as const;
 
-export const SOURCE_MANIFEST_TOTAL_BYTES = 117909;
+export const SOURCE_MANIFEST_TOTAL_BYTES = 121785;
 
-export const KERNEL_CHECKSUM = "694543c560f5e6f9c8f7589159060c16ba40e64b4fa6b0d59f436373f29b76f7";
+export const KERNEL_BUILD_FINGERPRINT = "14b55acbb06c658bb4e77a2c4dac12f0425047adb8936ad0405165e43e7bf555";

@@ -1,5 +1,5 @@
 import { createPublicKey } from "node:crypto";
-import { KERNEL_VERSION, KERNEL_CHECKSUM } from "@workspace/kernel-512";
+import { KERNEL_VERSION, KERNEL_IDENTITY_HASH } from "@workspace/kernel-512";
 import { digest, signingKey } from "./handoff-auth";
 import { initializedReturnKey } from "./return-key-store";
 import { fingerprintWords } from "./fingerprint-words";
@@ -41,6 +41,6 @@ export function serviceIdentity() {
     public_key_format: "ed25519-raw-32-base64url",
     fingerprint, fingerprint_words: fingerprint ? fingerprintWords(fingerprint) : null,
     fingerprint_format: "sha256-raw-key-hex-first-16",
-    kernel_version: KERNEL_VERSION, kernel_pin: KERNEL_CHECKSUM,
+    kernel_version: KERNEL_VERSION, kernel_pin: KERNEL_IDENTITY_HASH,
   };
 }
