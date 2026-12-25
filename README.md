@@ -1,5 +1,7 @@
 # 512 — The Execution Boundary
 
+**Agents: start at [`AGENT_DOORWAY.md`](AGENT_DOORWAY.md).** It is the doorway into this repository — the system's identity, its one hash, what is sealed, where the canon lives, and where you stop for a human ruling.
+
 AI systems are approaching a point where humans can no longer intervene before irreversible actions occur.
 
 Existing governance systems were designed for human-speed software:
