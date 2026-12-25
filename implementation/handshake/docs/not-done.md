@@ -1,3 +1,5 @@
+> **SUPERSEDED — 2026-12-25.** This document describes the handshake service as it stood at an earlier date. Its statements are no longer current and must not be read as the service's present state. The current record is this repository's `AGENT_DOORWAY.md` and the deployed service's own identity. This file is retained unedited below as history.
+
 # 512 Handshake — NOT-DONE / declared gaps
 
 ## Kernel upgrade — known fault and boundaries
