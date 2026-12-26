@@ -30,6 +30,7 @@ governance model, certification program, legal framework, or AI alignment theory
 3. **Correctness / “truth”** — it does not prove outcomes are correct, only auditable.
 4. **Identity / attribution** — it does not bind actions to real‑world identities.
 5. **Safety engineering** — it does not prescribe fail‑closed/fail‑safe control logic.
+6. **Remediation** — it does not repair or upgrade the material it witnesses; deficiencies are declared, never corrected.
 
 ## Relationship to Implementations
 

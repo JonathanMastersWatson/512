@@ -57,6 +57,14 @@ It only constrains how legitimacy may be witnessed.
 
 ---
 
+## No Remediation
+
+512 does not repair, upgrade or complete what it witnesses.
+Material is witnessed as it stands — what is present, what is absent, and the absence declared.
+Making it better is its owner's work, done before it arrives.
+
+---
+
 ## Boundary Rule
 
 If a system:
