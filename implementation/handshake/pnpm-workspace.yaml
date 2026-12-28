@@ -74,6 +74,14 @@ onlyBuiltDependencies:
   - msw
   - unrs-resolver
 
+# The same four packages, in the setting newer pnpm reads in place of onlyBuiltDependencies: each may run its
+# install scripts (esbuild's places its platform binary). Without it, pnpm refuses the install.
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
+  msw: true
+  unrs-resolver: true
+
 overrides:
   "proxy-addr@^2": "^2.0.8"
   "source-map-js@^1": "^1.2.2"
