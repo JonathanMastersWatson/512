@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { digest, DeliveryError, publicKey, verifyLaunch, verifyDeliveryCommand, verifyHandoffStatus } from "./handoff-auth";
 import { registeredPrimeTrust, PlatformRegistrationConflict } from "./platform-registration";
+import { laterDeploymentTrusts } from "./deployment-registry";
 
 type Configuration = Partial<Pick<NodeJS.ProcessEnv,
   "VEX_PRIME_URL" | "VEX_PRIME_RETURN_ORIGIN" | "VEX_PRIME_LAUNCH_PUBLIC_KEY">>;
@@ -83,12 +84,70 @@ export async function resolveVerificationTrust(configuration: Configuration = pr
   }
 }
 
+/** Every registered deployment's trust, first deployment first. The parked
+ * fetch-and-check path, when it resumes, supplies its single fetched trust.
+ * The first deployment's trust comes from registeredPrimeTrust, unchanged; the
+ * later provisioned slots follow from deployment-registry. A configured origin
+ * or key that belongs to a later deployment is set aside before the first
+ * deployment's check; one that belongs to none refuses, naming the whole set. */
+export async function resolveVerificationTrusts(configuration: Configuration = process.env, fetcher: typeof fetch = fetch) {
+  const { VEX_PRIME_RETURN_ORIGIN: origin, VEX_PRIME_LAUNCH_PUBLIC_KEY: key } = configuration;
+  const laterOrigin = origin !== undefined && laterDeploymentTrusts.some(t => t.origin === origin);
+  const laterKey = key !== undefined && laterDeploymentTrusts.some(t => t.key === key);
+  const forFirst = { ...configuration,
+    VEX_PRIME_RETURN_ORIGIN: laterOrigin ? undefined : origin,
+    VEX_PRIME_LAUNCH_PUBLIC_KEY: laterKey ? undefined : key };
+  try {
+    let first: { origin?: string; key?: string } | undefined;
+    try { first = registeredPrimeTrust(forFirst); }
+    catch (error) { throw error instanceof PlatformRegistrationConflict ? namingTheSet(error, origin, key) : error; }
+    if (first) return [first, ...laterDeploymentTrusts];
+    return [await resolvePrimeTrust(configuration, fetcher)];
+  } catch (error) {
+    if (error instanceof PlatformRegistrationConflict) throw new DeliveryError(503, error.message, "HANDSHAKE_PRIME_REGISTRATION_MISMATCH");
+    throw error;
+  }
+}
+
+/** A refusal of the first deployment's check, restated against every registered deployment. */
+function namingTheSet(error: PlatformRegistrationConflict, origin?: string, key?: string): PlatformRegistrationConflict {
+  let first: { origin: string; key: string } | undefined;
+  try { first = registeredPrimeTrust({}); } catch { return error; }
+  if (!first) return error;
+  const all = [first, ...laterDeploymentTrusts];
+  if (origin !== undefined && !all.some(t => t.origin === origin))
+    return new PlatformRegistrationConflict(
+      `VEX_PRIME_RETURN_ORIGIN mismatch: configured "${origin}", registered "${all.map(t => t.origin).join('", "')}".`);
+  if (key !== undefined)
+    return new PlatformRegistrationConflict(
+      `VEX_PRIME_LAUNCH_PUBLIC_KEY mismatch: configured fingerprint ${fingerprint(key)}, registered fingerprints ${all.map(t => fingerprint(t.key)).join(", ")}.`);
+  return error;
+}
+
+/** An envelope verifies under the one registered deployment whose key and
+ * origin it carries. A refusal under one deployment's trust (401) is tried
+ * against the next; any other failure is final. When no registered trust
+ * accepts it, the last refusal stands — the same 401 a single-deployment
+ * registration answered. */
+async function verifyWithAnyTrust<T>(run: (trust: { origin?: string; key?: string }) => T): Promise<T> {
+  const trusts = await resolveVerificationTrusts();
+  let lastRefusal: unknown;
+  for (const trust of trusts) {
+    try { return run(trust); }
+    catch (error) {
+      if (error instanceof DeliveryError && error.status === 401) { lastRefusal = error; continue; }
+      throw error;
+    }
+  }
+  throw lastRefusal;
+}
+
 export async function verifyLaunchWithIdentity(envelope: string) {
-  return verifyLaunch(envelope, await resolveVerificationTrust());
+  return verifyWithAnyTrust(trust => verifyLaunch(envelope, trust));
 }
 export async function verifyDeliveryCommandWithIdentity(envelope: string, handoff: string, origin?: string) {
-  return verifyDeliveryCommand(envelope, handoff, origin, await resolveVerificationTrust());
+  return verifyWithAnyTrust(trust => verifyDeliveryCommand(envelope, handoff, origin, trust));
 }
 export async function verifyHandoffStatusWithIdentity(envelope: string, handoff: string, origin?: string) {
-  return verifyHandoffStatus(envelope, handoff, origin, await resolveVerificationTrust());
+  return verifyWithAnyTrust(trust => verifyHandoffStatus(envelope, handoff, origin, trust));
 }
