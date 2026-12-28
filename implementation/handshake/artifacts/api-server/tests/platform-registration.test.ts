@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
-import { adoptingPlatform } from "../src/lib/platform-registration";
+import { adoptingPlatform, secondPlatform, adoptingPlatforms, deploymentRegistry } from "../src/lib/platform-registration";
 import { digest, DeliveryError, verifyLaunch, verifyDeliveryCommand, verifyHandoffStatus } from "../src/lib/handoff-auth";
-import { resolveVerificationTrust, verifyLaunchWithIdentity, verifyDeliveryCommandWithIdentity,
+import { resolveVerificationTrust, resolveVerificationTrusts, verifyLaunchWithIdentity, verifyDeliveryCommandWithIdentity,
   verifyHandoffStatusWithIdentity } from "../src/lib/prime-identity";
 
 const pair = generateKeyPairSync("ed25519");
@@ -109,3 +109,71 @@ for (const purpose of ["launch", "command", "status"] as const) {
     }
   });
 }
+test("second deployment's registered public-key bytes match its read-back fingerprint", () => {
+  assert.equal(Buffer.from(secondPlatform.publicKey, "base64url").length, 32);
+  assert.equal(digest(Buffer.from(secondPlatform.publicKey, "base64url")).slice(0, 16), secondPlatform.fingerprint);
+  assert.ok(Object.isFrozen(secondPlatform));
+  assert.equal(secondPlatform.launchKeyId, adoptingPlatform.launchKeyId);
+  assert.notEqual(secondPlatform.origin, adoptingPlatform.origin);
+  assert.notEqual(secondPlatform.publicKey, adoptingPlatform.publicKey);
+});
+test("verification trusts cover both registered deployments, without fetching", async () => {
+  assert.deepEqual(await resolveVerificationTrusts({}, noFetch), [
+    { origin: adoptingPlatform.origin, key: adoptingPlatform.publicKey },
+    { origin: secondPlatform.origin, key: secondPlatform.publicKey },
+  ]);
+});
+test("the second deployment's configured origin and key are accepted without fetching", async () => {
+  const config = { VEX_PRIME_RETURN_ORIGIN: secondPlatform.origin,
+    VEX_PRIME_LAUNCH_PUBLIC_KEY: secondPlatform.publicKey };
+  assert.deepEqual(await resolveVerificationTrusts(config, noFetch), [
+    { origin: adoptingPlatform.origin, key: adoptingPlatform.publicKey },
+    { origin: secondPlatform.origin, key: secondPlatform.publicKey },
+  ]);
+});
+test("an unregistered configured origin refuses against the set, naming all three values", async () => {
+  const wrong = "https://wrong.example.org";
+  await assert.rejects(resolveVerificationTrusts({ VEX_PRIME_RETURN_ORIGIN: wrong }, noFetch),
+    e => e instanceof DeliveryError && e.status === 503 && e.message.includes(wrong)
+      && e.message.includes(adoptingPlatform.origin) && e.message.includes(secondPlatform.origin));
+});
+test("an unregistered configured key refuses against the set, naming both fingerprints", async () => {
+  const fp = digest(Buffer.from(raw, "base64url")).slice(0, 16);
+  await assert.rejects(resolveVerificationTrusts({ VEX_PRIME_LAUNCH_PUBLIC_KEY: raw }, noFetch),
+    e => e instanceof DeliveryError && e.status === 503 && e.message.includes(fp)
+      && e.message.includes(adoptingPlatform.fingerprint) && e.message.includes(secondPlatform.fingerprint));
+});
+test("the second deployment's trust binds its own origin: a wrong-key launch addressed to it refuses 401", () => {
+  const options = { key: secondPlatform.publicKey, origin: secondPlatform.origin };
+  assert.throws(() => verifyLaunch(envelope("VEX-LAUNCH", secondPlatform.origin), options),
+    e => e instanceof DeliveryError && e.status === 401 && e.code === "HANDSHAKE_LAUNCH_INVALID");
+  assert.throws(() => verifyLaunch(envelope("VEX-LAUNCH", adoptingPlatform.origin), options),
+    e => e instanceof DeliveryError && e.status === 401 && e.code === "HANDSHAKE_LAUNCH_INVALID");
+});
+test("the launch wrapper tries every registered trust before refusing (wrong key, second origin)", async () =>
+  cleanConfiguration(async () => {
+    const previous = globalThis.fetch;
+    globalThis.fetch = noFetch;
+    try {
+      await assert.rejects(verifyLaunchWithIdentity(envelope("VEX-LAUNCH", secondPlatform.origin)),
+        e => e instanceof DeliveryError && e.status === 401 && e.code === "HANDSHAKE_LAUNCH_INVALID");
+    } finally { globalThis.fetch = previous; }
+  }));
+test("the registry holds ten certificates: two provisioned, eight declared empty", () => {
+  assert.equal(deploymentRegistry.length, 10);
+  assert.deepEqual(deploymentRegistry.map(s => s.slot), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  const provisioned = deploymentRegistry.filter(s => s.state === "provisioned");
+  const declared = deploymentRegistry.filter(s => s.state === "declared");
+  assert.equal(provisioned.length, 2);
+  assert.equal(declared.length, 8);
+  assert.deepEqual(provisioned.map(s => s.slot), [1, 2]);
+  for (const s of declared) {
+    assert.equal(s.origin, null);
+    assert.equal(s.publicKey, null);
+    assert.equal(s.fingerprint, null);
+    assert.equal(s.launchKeyId, "vex-prime-launch-1");
+  }
+  assert.ok(Object.isFrozen(deploymentRegistry));
+  assert.deepEqual(adoptingPlatforms.map(p => p.fingerprint),
+    [adoptingPlatform.fingerprint, secondPlatform.fingerprint]);
+});
